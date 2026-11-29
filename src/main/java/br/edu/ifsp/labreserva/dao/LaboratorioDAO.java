@@ -73,6 +73,22 @@ public class LaboratorioDAO {
             return ps.executeUpdate() > 0;
         }
     }
+    
+    public Laboratorio inserir(Laboratorio l) throws SQLException {
+        String sql = "INSERT INTO laboratorios (codigo, nome, capacidade, recursos, ativo) VALUES (?, ?, ?, ?, ?)";
+        try (PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            ps.setString(1, l.getCodigo());
+            ps.setString(2, l.getNome());
+            ps.setInt(3, l.getCapacidade());
+            ps.setString(4, l.getRecursos());
+            ps.setBoolean(5, l.isAtivo());
+            ps.executeUpdate();
+            try (ResultSet keys = ps.getGeneratedKeys()) {
+                if (keys.next()) l.setId(keys.getLong(1));
+            }
+        }
+        return l;
+    }
 
 
     private Laboratorio mapear(ResultSet rs) throws SQLException {
