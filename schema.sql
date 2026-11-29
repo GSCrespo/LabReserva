@@ -1,6 +1,5 @@
 -- =====================================================================
 -- LabReserva - schema.sql (MySQL 8)
--- Pode ser executado quantas vezes quiser: recria as tabelas do zero.
 -- =====================================================================
 CREATE DATABASE IF NOT EXISTS labreserva
   CHARACTER SET utf8mb4;
