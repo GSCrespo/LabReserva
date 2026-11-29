@@ -64,6 +64,44 @@ public class ReservaService {
             return reservaDao.inserir(montar(solicitante, pedido, pedido.getData(), null));
         });
     }
+    
+    /** Cria a mesma faixa toda semana, por 2 a 8 semanas: todas as ocorrências ou nenhuma. */
+    public List<Reserva> reservarRecorrente(Usuario solicitante, Reserva pedido, int semanas) {
+        if (solicitante.getPerfil() == Perfil.ALUNO) {
+            throw new AcessoNegadoException("Apenas professor ou administrador pode criar reservas recorrentes.");
+        }
+        if (semanas < MIN_SEMANAS || semanas > MAX_SEMANAS) {
+            throw new RegraNegocioException("A recorrência deve ter de " + MIN_SEMANAS + " a " + MAX_SEMANAS + " semanas.");
+        }
+        return emTransacao(conn -> {
+            LaboratorioDAO labDao = new LaboratorioDAO(conn);
+            ReservaDAO reservaDao = new ReservaDAO(conn);
+
+            Laboratorio lab = labDao.buscarPorIdParaAtualizacao(pedido.getLaboratorioId())   // trava
+                    .orElseThrow(() -> new NaoEncontradoException("Laboratório não encontrado."));
+            // As regras de data/hora/duração valem para a primeira ocorrência; as demais repetem a mesma faixa.
+            exigirRegras(solicitante, pedido, lab, LocalDate.now());
+
+            List<LocalDate> datasComConflito = new ArrayList<>();
+            for (int i = 0; i < semanas; i++) {
+                LocalDate data = pedido.getData().plusWeeks(i);
+                if (!reservaDao.buscarAtivasSobrepostasParaAtualizacao(lab.getId(), data,
+                        pedido.getHoraInicio(), pedido.getHoraFim(), 0).isEmpty()) {
+                    datasComConflito.add(data);
+                }
+            }
+            if (!datasComConflito.isEmpty()) {
+                throw new ConflitoHorarioException(datasComConflito);   // rollback: nada é gravado
+            }
+
+            String grupo = UUID.randomUUID().toString();
+            List<Reserva> criadas = new ArrayList<>();
+            for (int i = 0; i < semanas; i++) {
+                criadas.add(reservaDao.inserir(montar(solicitante, pedido, pedido.getData().plusWeeks(i), grupo)));
+            }
+            return criadas;
+        });
+    }
 
     // ===================== regras da seção 2 =====================
 
