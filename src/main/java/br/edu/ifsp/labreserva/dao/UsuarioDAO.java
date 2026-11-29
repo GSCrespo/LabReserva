@@ -36,6 +36,21 @@ public class UsuarioDAO {
             }
         }
     }
+    
+    public Usuario inserir(Usuario u) throws SQLException {
+        String sql = "INSERT INTO usuarios (nome, email, senha_hash, perfil) VALUES (?, ?, ?, ?)";
+        try (PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            ps.setString(1, u.getNome());
+            ps.setString(2, u.getEmail());
+            ps.setString(3, u.getSenhaHash());
+            ps.setString(4, u.getPerfil().name());
+            ps.executeUpdate();
+            try (ResultSet keys = ps.getGeneratedKeys()) {
+                if (keys.next()) u.setId(keys.getLong(1));
+            }
+        }
+        return u;
+    }
 
     private Usuario mapear(ResultSet rs) throws SQLException {
         Usuario u = new Usuario();
