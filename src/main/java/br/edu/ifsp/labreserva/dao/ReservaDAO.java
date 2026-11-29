@@ -52,6 +52,92 @@ public class ReservaDAO {
             return ps.executeUpdate() > 0;
         }
     }
+    /** Agenda de um laboratório entre duas datas (inclusive): só reservas ativas. */
+    public List<Reserva> listarAgenda(long laboratorioId, LocalDate de, LocalDate ate) throws SQLException {
+        String sql = "SELECT " + COLUNAS + " FROM reservas "
+                + "WHERE laboratorio_id = ? AND data BETWEEN ? AND ? AND status IN ('PENDENTE','CONFIRMADA') "
+                + "ORDER BY data, hora_inicio";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setLong(1, laboratorioId);
+            ps.setObject(2, de);
+            ps.setObject(3, ate);
+            return lista(ps);
+        }
+    }
+
+    /** Todas as reservas de um usuário, em qualquer status, da mais recente para a mais antiga. */
+    public List<Reserva> listarPorUsuario(long usuarioId) throws SQLException {
+        String sql = "SELECT " + COLUNAS + " FROM reservas WHERE usuario_id = ? "
+                + "ORDER BY data DESC, hora_inicio DESC";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setLong(1, usuarioId);
+            return lista(ps);
+        }
+    }
+
+    /** Reservas aguardando aprovação do administrador. */
+    public List<Reserva> listarPendentes() throws SQLException {
+        String sql = "SELECT " + COLUNAS + " FROM reservas WHERE status = 'PENDENTE' ORDER BY data, hora_inicio";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            return lista(ps);
+        }
+    }
+
+    /**
+     * Reservas ativas do laboratório que se sobrepõem à faixa informada.
+     * Sobreposição: inicio_existente < fim_novo E fim_existente > inicio_novo
+     * (uma termina às 10:00 e a outra começa às 10:00: NÃO há conflito).
+     */
+    public List<Reserva> buscarAtivasSobrepostas(long laboratorioId, LocalDate data,
+            LocalTime inicio, LocalTime fim) throws SQLException {
+        return sobrepostas(laboratorioId, data, inicio, fim, 0, false);
+    }
+
+    /** Igual à anterior, ignorando uma reserva (ex.: a que está sendo aprovada) e travando as linhas lidas. */
+    public List<Reserva> buscarAtivasSobrepostasParaAtualizacao(long laboratorioId, LocalDate data,
+            LocalTime inicio, LocalTime fim, long ignorarId) throws SQLException {
+        return sobrepostas(laboratorioId, data, inicio, fim, ignorarId, true);
+    }
+
+    private List<Reserva> sobrepostas(long laboratorioId, LocalDate data, LocalTime inicio, LocalTime fim,
+            long ignorarId, boolean travar) throws SQLException {
+        String sql = "SELECT " + COLUNAS + " FROM reservas "
+                + "WHERE laboratorio_id = ? AND data = ? AND status IN ('PENDENTE','CONFIRMADA') "
+                + "AND hora_inicio < ? AND hora_fim > ? AND id <> ?"
+                + (travar ? " FOR UPDATE" : "");
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setLong(1, laboratorioId);
+            ps.setObject(2, data);
+            ps.setObject(3, fim);
+            ps.setObject(4, inicio);
+            ps.setLong(5, ignorarId);
+            return lista(ps);
+        }
+    }
+
+    /** Quantas reservas ativas o usuário tem daqui para frente (limite do ALUNO). */
+    public int contarFuturasAtivas(long usuarioId, LocalDate hoje, LocalTime agora) throws SQLException {
+        String sql = "SELECT COUNT(*) FROM reservas WHERE usuario_id = ? AND status IN ('PENDENTE','CONFIRMADA') "
+                + "AND (data > ? OR (data = ? AND hora_inicio > ?))";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setLong(1, usuarioId);
+            ps.setObject(2, hoje);
+            ps.setObject(3, hoje);
+            ps.setObject(4, agora);
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                return rs.getInt(1);
+            }
+        }
+    }
+    
+    private List<Reserva> lista(PreparedStatement ps) throws SQLException {
+        List<Reserva> lista = new ArrayList<>();
+        try (ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) lista.add(mapear(rs));
+        }
+        return lista;
+    }
 
     private Reserva mapear(ResultSet rs) throws SQLException {
         Reserva r = new Reserva();
