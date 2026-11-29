@@ -131,6 +131,30 @@ public class ReservaDAO {
         }
     }
     
+    public Reserva inserir(Reserva r) throws SQLException {
+        if (r.getCriadaEm() == null) r.setCriadaEm(LocalDateTime.now().withNano(0));
+        String sql = "INSERT INTO reservas (laboratorio_id, usuario_id, data, hora_inicio, hora_fim, "
+                + "participantes, finalidade, status, criada_em, grupo_recorrencia) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        try (PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            ps.setLong(1, r.getLaboratorioId());
+            ps.setLong(2, r.getUsuarioId());
+            ps.setObject(3, r.getData());
+            ps.setObject(4, r.getHoraInicio());
+            ps.setObject(5, r.getHoraFim());
+            ps.setInt(6, r.getParticipantes());
+            ps.setString(7, r.getFinalidade());
+            ps.setString(8, r.getStatus().name());
+            ps.setObject(9, r.getCriadaEm());
+            ps.setString(10, r.getGrupoRecorrencia());
+            ps.executeUpdate();
+            try (ResultSet keys = ps.getGeneratedKeys()) {
+                if (keys.next()) r.setId(keys.getLong(1));
+            }
+        }
+        return r;
+    }
+    
     private List<Reserva> lista(PreparedStatement ps) throws SQLException {
         List<Reserva> lista = new ArrayList<>();
         try (ResultSet rs = ps.executeQuery()) {
