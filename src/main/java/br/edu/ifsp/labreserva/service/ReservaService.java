@@ -102,6 +102,38 @@ public class ReservaService {
             return criadas;
         });
     }
+    
+    /** Aprova uma reserva pendente, verificando os conflitos de novo na mesma transação. */
+    public Reserva aprovar(Usuario solicitante, long reservaId) {
+        if (solicitante.getPerfil() != Perfil.ADMIN) {
+            throw new AcessoNegadoException("Apenas o administrador pode aprovar reservas.");
+        }
+        return emTransacao(conn -> {
+            LaboratorioDAO labDao = new LaboratorioDAO(conn);
+            ReservaDAO reservaDao = new ReservaDAO(conn);
+
+            Reserva previa = reservaDao.buscarPorId(reservaId)
+                    .orElseThrow(() -> new NaoEncontradoException("Reserva não encontrada."));
+            labDao.buscarPorIdParaAtualizacao(previa.getLaboratorioId());                    // trava o laboratório
+            Reserva reserva = reservaDao.buscarPorIdParaAtualizacao(reservaId)                // relê já com a trava
+                    .orElseThrow(() -> new NaoEncontradoException("Reserva não encontrada."));
+
+            if (reserva.getStatus() != StatusReserva.PENDENTE) {
+                throw new RegraNegocioException("Apenas reservas pendentes podem ser aprovadas.");
+            }
+            boolean conflitaComConfirmada = reservaDao.buscarAtivasSobrepostasParaAtualizacao(
+                    reserva.getLaboratorioId(), reserva.getData(), reserva.getHoraInicio(),
+                    reserva.getHoraFim(), reservaId)
+                    .stream().anyMatch(r -> r.getStatus() == StatusReserva.CONFIRMADA);
+            if (conflitaComConfirmada) {
+                throw new ConflitoHorarioException("A reserva passou a conflitar com uma reserva confirmada e não pode ser aprovada.");
+            }
+
+            reservaDao.atualizarStatus(reservaId, StatusReserva.CONFIRMADA);
+            reserva.setStatus(StatusReserva.CONFIRMADA);
+            return reserva;
+        });
+    }
 
     // ===================== regras da seção 2 =====================
 
