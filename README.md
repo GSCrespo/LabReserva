@@ -1,9 +1,102 @@
 # Sobre o projeto
+
+O **LabReserva** é um sistema web de reserva de laboratórios do campus (IFSP Araraquara), desenvolvido em Java com Servlets, JSP e JDBC. Ele substitui planilhas e mensagens por uma agenda única, com regras de horário, conflito e aprovação.
+
+Cada perfil pode:
+
+| Perfil | Pode | Limites |
+|---|---|---|
+| **ALUNO** | Consultar agendas, solicitar reservas e cancelar as suas | A reserva nasce `PENDENTE` e precisa de aprovação. Até 2 h por reserva. No máximo 2 reservas futuras ativas |
+| **PROFESSOR** | Tudo do aluno, mais reserva recorrente (2 a 8 semanas) | A reserva nasce `CONFIRMADA`. Até 4 h por reserva |
+| **ADMIN** | Tudo, mais aprovar e recusar pendentes, cadastrar laboratórios e ver o dashboard | Pode cancelar qualquer reserva, a qualquer momento |
+
+Regras gerais: funcionamento de segunda a sexta, das 07:00 às 23:00, em horas cheias; reservas até 30 dias à frente; duas reservas ativas do mesmo laboratório não podem se sobrepor.
+
 ## Tecnologias
+
+| Item | Versão |
+|---|---|
+| Banco de dados | MySQL 8.x |
+| Java | 21 |
+| Servidor | Apache Tomcat 10.1 (Servlet 6.0, JSP 3.1, namespace `jakarta.*`) |
+| IDE | Eclipse 2026-03 (Enterprise Java and Web Developers), Dynamic Web Project |
+| Driver JDBC | mysql-connector-j 9.7.0 |
+| JSTL | jakarta.servlet.jsp.jstl 3.0.1 (implementação) e jakarta.servlet.jsp.jstl-api 3.0.2 |
+| JSON | Gson 2.11.0 |
+
+Os `.jar` **não** ficam no repositório (estão no `.gitignore`). Cada integrante deve baixá-los, nas versões acima, e copiá-los para `src/main/webapp/WEB-INF/lib`.
+
 ## Como executar
+
+### 1. Pré-requisitos
+
+JDK 21, Tomcat 10.1 cadastrado no Eclipse (*Window > Preferences > Server > Runtime Environments*, com o mesmo nome `Apache Tomcat v10.1` para todos), MySQL em execução e os jars da seção anterior em `WEB-INF/lib`.
+
+### 2. Banco de dados
+
+```bash
+mysql -u root -p < schema.sql
+```
+
+O script recria o banco `labreserva` com as tabelas e os dados de teste (4 laboratórios, sendo 1 inativo; 1 administrador; 2 professores; 3 alunos; reservas passadas e futuras em todos os status). As datas das reservas são relativas ao dia da execução e sempre caem em dias úteis, então o script pode ser executado novamente quando quiser.
+
+### 3. Conexão com o banco (senha de cada usuário)
+
+Nesta etapa a conexão é obtida em `src/main/java/br/edu/ifsp/labreserva/dao/ConnectionFactory.java`. **Cada integrante deve trocar `SUA_SENHA_AQUI` pela senha do seu MySQL local** (e `USUARIO`, se não for `root`).
+
+**Não commite essa alteração.** Para o Git ignorar a mudança local do arquivo:
+
+```bash
+git update-index --skip-worktree src/main/java/br/edu/ifsp/labreserva/dao/ConnectionFactory.java
+```
+
+> Na entrega final, a conexão passa a vir do `DataSource` JNDI `jdbc/LabReservaDB`, declarado em `META-INF/context.xml` (N01 e N02). Esta seção será atualizada.
+
+### 4. Deploy no Tomcat
+
+1. No Eclipse, importe o projeto (*File > Import > General > Existing Projects into Workspace*).
+2. Clique com o direito no projeto > *Run As > Run on Server* e escolha o Tomcat 10.1.
+3. Acesse `http://localhost:8080/LabReserva/agenda`.
+
+### 5. Importador de linha de comando
+
+_Entrega final (L05)._
+
+### 6. Usuários de teste
+
+Senhas **de teste**, criadas apenas para desenvolvimento:
+
+| Perfil | Nome | E-mail | Senha |
+|---|---|---|---|
+| ADMIN | Ana Administradora | `admin@ifsp.edu.br` | `admin123` |
+| PROFESSOR | Paulo Professor | `paulo@ifsp.edu.br` | `prof123` |
+| PROFESSOR | Patricia Professora | `patricia@ifsp.edu.br` | `prof123` |
+| ALUNO | Alice Aluna | `alice@aluno.ifsp.edu.br` | `aluno123` |
+| ALUNO | Bruno Aluno | `bruno@aluno.ifsp.edu.br` | `aluno123` |
+| ALUNO | Carla Aluna | `carla@aluno.ifsp.edu.br` | `aluno123` |
+
+A Alice já está no limite de 2 reservas futuras ativas, o que permite testar essa regra.
+
 ## Arquitetura
 
-### Ordem dos filtros
+### Camadas
+
+```
+src/main/java/br/edu/ifsp/labreserva/
+├── model/      entidades (Usuario, Laboratorio, Reserva) e enums (Perfil, StatusReserva)
+├── dao/        acesso ao banco com JDBC e PreparedStatement
+├── validator/  validação de formato (devolve todas as mensagens de uma vez)
+├── service/    regras de negócio, transações e exceções da aplicação
+├── web/page/   Page Controllers (um servlet por página)
+├── web/api/    Front Controller + Commands da API /api/*
+├── filter/     filtros (entrega parcial)
+├── listener/   listeners (entrega parcial)
+└── cli/        importador de reservas (entrega final)
+```
+
+As JSPs ficam em `WEB-INF/jsp`, usam apenas EL e JSTL e não contêm SQL, regras nem scriptlets.
+
+### Ordem dos filtros e justificativa (F05)
 
 Os filtros da configuração no arquivo `web.xml` são executados na seguinte ordem:
 
@@ -17,20 +110,58 @@ Os filtros da configuração no arquivo `web.xml` são executados na seguinte or
 
 A autenticação se passa antes da autorização, pois primeiro precisa identificar o usuário para depois ver suas permissões.
 
-### Sessões e Cookies
+### Onde ficam as transações
+
+As transações ficam no `ReservaService`, que abre a conexão, desliga o autocommit e faz `commit` ou `rollback`. Os DAOs recebem a `Connection` no construtor e não decidem nada sobre transação.
+
+- **Criar reserva (J05):** a transação começa travando a linha do laboratório (`SELECT ... FOR UPDATE`). Duas requisições para o mesmo laboratório ficam em fila, e a segunda só verifica o conflito depois do `commit` da primeira.
+- **Reserva recorrente (J06):** todas as semanas são verificadas e gravadas na mesma transação. Se uma conflitar, nada é gravado e o erro informa as datas que falharam.
+- **Aprovação (J07):** a reserva é relida com trava, os conflitos são verificados de novo e o status muda na mesma transação.
+
+### Cookie × sessão (S05)
 
 A sessão é utilizada para manter o usuário autenticado no sistema, armazenando apenas seu ID, nome e perfil.
+
 A sessão é encerrada no logout ou após 30 minutos de inatividade.
+
 O sistema utiliza dois cookies:
 
-- `lembrarEmail`: armazena o e-mail do usuário quando
-  a opção "Lembrar meu e-mail" é selecionada.
-- `ultimoLaboratorio`: armazena o ID do último
-  laboratório consultado na agenda.
+- `lembrarEmail`: armazena o e-mail do usuário quando a opção "Lembrar meu e-mail" é selecionada.
+- `ultimoLaboratorio`: armazena o ID do último laboratório consultado na agenda.
 
 Utilizamos cookies em vez de sessões para essas preferências, pois elas precisam continuar salvas mesmo após o usuário sair do sistema.
+
 Os dois cookies possuem validade de 30 dias e proteção HttpOnly. Nenhuma senha é armazenada nos cookies.
 
+### Conexão do importador de linha de comando (N02)
+
+_A preencher na entrega final._
+
 ## API e Postman
+
 ## Telas
+
+Prints das páginas da tabela 5.1:
+
+### /login
+
+### /agenda
+
+### /reservas/nova
+
+### /minhas-reservas
+
+### /admin/pendentes
+
+### /admin/laboratorios
+
+### /admin/dashboard
+
 ## Autores
+
+| Nome completo | Prontuário | Temas |
+|---|---|---|
+| Guilherme Siguli Crespo | AQ3045811 | Entrega parcial - J01-07 e W01-W06 |
+| Miguel Ferreira Prates Araujo | AQ3045803 | Entrega parcial - S01-05 e L01-L05 |
+|  |  |  |
+|  |  |  |
