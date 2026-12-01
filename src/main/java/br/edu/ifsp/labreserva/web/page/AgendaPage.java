@@ -17,6 +17,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.time.temporal.TemporalAdjusters;
 import java.util.List;
+import jakarta.servlet.http.Cookie;
 
 /** Page Controller de /agenda: grade da semana de um laboratório, com navegação entre semanas. */
 @WebServlet("/agenda")
@@ -36,7 +37,25 @@ public class AgendaPage extends PaginaServlet {
         // TODO (L01, feature/service-layer): trocar o acesso direto aos DAOs por um serviço de agenda.
         try (Connection conn = ConnectionFactory.getConnection()) {
             laboratorios = new LaboratorioDAO(conn).listarTodos();
-            selecionado = escolher(laboratorios, lerLong(req.getParameter("lab")));
+         // S05: recupera o laboratório informado na URL.
+            Long idLaboratorio = lerLong(req.getParameter("lab"));
+
+            // Caso não seja informado, procura o último laboratório no cookie.
+            if (idLaboratorio == null) {
+                Cookie[] cookies = req.getCookies();
+
+                if (cookies != null) {
+                    for (Cookie cookie : cookies) {
+                        if ("ultimoLaboratorio".equals(cookie.getName())) {
+                            idLaboratorio = lerLong(cookie.getValue());
+                            break;
+                        }
+                    }
+                }
+            }
+
+            selecionado = escolher(laboratorios, idLaboratorio);
+            
             if (selecionado != null) {
                 reservas = new ReservaDAO(conn).listarAgenda(selecionado.getId(), segunda, segunda.plusDays(4));
             }
@@ -46,6 +65,20 @@ public class AgendaPage extends PaginaServlet {
 
         req.setAttribute("laboratorios", laboratorios);
         if (selecionado != null) {
+        	
+        	// S05: salva o último laboratório consultado.
+        	Cookie cookie = new Cookie(
+        	        "ultimoLaboratorio",
+        	        selecionado.getId().toString()
+        	);
+
+        	cookie.setMaxAge(30 * 24 * 60 * 60);
+        	cookie.setHttpOnly(true);
+        	cookie.setPath(req.getContextPath());
+        	cookie.setSecure(req.isSecure());
+
+        	resp.addCookie(cookie);
+        	
             req.setAttribute("labSelecionado", selecionado);
             req.setAttribute("grade", new GradeAgenda(segunda, reservas));
             req.setAttribute("semanaAnterior", segunda.minusWeeks(1));
