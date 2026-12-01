@@ -3,6 +3,20 @@
 ## Como executar
 ## Arquitetura
 
+### Ordem dos filtros
+
+Os filtros da configuração no arquivo `web.xml` são executados na seguinte ordem:
+
+1. **FiltroEncoding:** define a codificação UTF-8 das requisições e respostas, evitando problemas com caracteres especiais.
+
+2. **FiltroAuditoria:** registra as informações das requisições, incluindo usuário, método HTTP, URI, status e tempo de execução. Fica antes dos filtros de segurança para registrar também os acessos bloqueados.
+
+3. **FiltroAutenticacao:** verifica se o usuário está autenticado antes de permitir o acesso às rotas protegidas.
+
+4. **FiltroAutorizacao:** verifica se o usuário possui permissão para acessar as rotas administrativas.
+
+A autenticação se passa antes da autorização, pois primeiro precisa identificar o usuário para depois ver suas permissões.
+
 ### Sessões e Cookies
 
 A sessão é utilizada para manter o usuário autenticado no sistema, armazenando apenas seu ID, nome e perfil.
