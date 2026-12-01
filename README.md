@@ -96,9 +96,19 @@ src/main/java/br/edu/ifsp/labreserva/
 
 As JSPs ficam em `WEB-INF/jsp`, usam apenas EL e JSTL e não contêm SQL, regras nem scriptlets.
 
-### Ordem dos filtros e justificativa
+### Ordem dos filtros e justificativa (F05)
 
-_A preencher na `feature/filtros-listeners` (F05)._
+Os filtros da configuração no arquivo `web.xml` são executados na seguinte ordem:
+
+1. **FiltroEncoding:** define a codificação UTF-8 das requisições e respostas, evitando problemas com caracteres especiais.
+
+2. **FiltroAuditoria:** registra as informações das requisições, incluindo usuário, método HTTP, URI, status e tempo de execução. Fica antes dos filtros de segurança para registrar também os acessos bloqueados.
+
+3. **FiltroAutenticacao:** verifica se o usuário está autenticado antes de permitir o acesso às rotas protegidas.
+
+4. **FiltroAutorizacao:** verifica se o usuário possui permissão para acessar as rotas administrativas.
+
+A autenticação se passa antes da autorização, pois primeiro precisa identificar o usuário para depois ver suas permissões.
 
 ### Onde ficam as transações
 
@@ -110,7 +120,18 @@ As transações ficam no `ReservaService`, que abre a conexão, desliga o autoco
 
 ### Cookie × sessão (S05)
 
-_A preencher na `feature/sessao`._
+A sessão é utilizada para manter o usuário autenticado no sistema, armazenando apenas seu ID, nome e perfil.
+
+A sessão é encerrada no logout ou após 30 minutos de inatividade.
+
+O sistema utiliza dois cookies:
+
+- `lembrarEmail`: armazena o e-mail do usuário quando a opção "Lembrar meu e-mail" é selecionada.
+- `ultimoLaboratorio`: armazena o ID do último laboratório consultado na agenda.
+
+Utilizamos cookies em vez de sessões para essas preferências, pois elas precisam continuar salvas mesmo após o usuário sair do sistema.
+
+Os dois cookies possuem validade de 30 dias e proteção HttpOnly. Nenhuma senha é armazenada nos cookies.
 
 ### Conexão do importador de linha de comando (N02)
 
@@ -139,7 +160,8 @@ Prints das páginas da tabela 5.1:
 ## Autores
 
 | Nome completo | Prontuário | Temas |
-|Guilherme Siguli Crespo|AQ3045811|Entrega parcial - J01-07 e W01-W06|
-| Miguel Ferreira Prates Araujo | AQ3045803 |Entrega parcial - S01-05 e L01-L05  |
+|---|---|---|
+| Guilherme Siguli Crespo | AQ3045811 | Entrega parcial - J01-07 e W01-W06 |
+| Miguel Ferreira Prates Araujo | AQ3045803 | Entrega parcial - S01-05 e L01-L05 |
 |  |  |  |
 |  |  |  |

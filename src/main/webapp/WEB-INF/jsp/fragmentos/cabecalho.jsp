@@ -1,12 +1,15 @@
 <%@ page contentType="text/html;charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
+
 <c:set var="ctx" value="${pageContext.request.contextPath}" scope="request"/>
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><c:out value="${empty titulo ? 'LabReserva' : titulo}"/> · LabReserva</title>
+
   <style>
     :root { --verde:#2e7d32; --verde-escuro:#1b5e20; --cinza:#f4f6f4; --borda:#d5ddd5; }
     * { box-sizing: border-box; }
@@ -45,27 +48,48 @@
     footer { text-align:center; color:#667; font-size:.8rem; padding:1.5rem 0; }
   </style>
 </head>
+
 <body>
 <header>
   <strong>LabReserva</strong>
+
   <c:if test="${not empty usuarioLogado}">
+
     <a href="${ctx}/agenda">Agenda</a>
     <a href="${ctx}/reservas/nova">Nova reserva</a>
     <a href="${ctx}/minhas-reservas">Minhas reservas</a>
+
     <c:if test="${usuarioLogado.admin}">
       <a href="${ctx}/admin/pendentes">Pendentes</a>
       <a href="${ctx}/admin/laboratorios">Laboratórios</a>
       <a href="${ctx}/admin/dashboard">Dashboard</a>
     </c:if>
-    <span class="usuario"><c:out value="${usuarioLogado.nome}"/> (${usuarioLogado.perfil})</span>
+
+    <span class="usuario">
+      <c:out value="${usuarioLogado.nome}"/> (${usuarioLogado.perfil})
+    </span>
+
+    <%-- S02 - Botão para encerrar a sessão do usuário. --%>
+    <form action="${ctx}/logout" method="post">
+      <button type="submit">Sair</button>
+    </form>
+
   </c:if>
 </header>
+
 <main>
   <c:if test="${not empty mensagem}">
-    <div class="alerta ok"><c:out value="${mensagem}"/></div>
+    <div class="alerta ok">
+      <c:out value="${mensagem}"/>
+    </div>
   </c:if>
+
   <c:if test="${not empty erros}">
     <div class="alerta erro">
-      <ul><c:forEach var="e" items="${erros}"><li><c:out value="${e}"/></li></c:forEach></ul>
+      <ul>
+        <c:forEach var="e" items="${erros}">
+          <li><c:out value="${e}"/></li>
+        </c:forEach>
+      </ul>
     </div>
   </c:if>

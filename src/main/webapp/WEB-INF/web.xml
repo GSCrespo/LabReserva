@@ -4,6 +4,10 @@
          xsi:schemaLocation="https://jakarta.ee/xml/ns/jakartaee https://jakarta.ee/xml/ns/jakartaee/web-app_6_0.xsd"
          version="6.0">
   <display-name>LabReserva</display-name>
+ <!-- S02: sessao é expirada em 30 minutos com inatividade --> 
+ <session-config>
+    <session-timeout>30</session-timeout>
+</session-config>
 
   <!-- W06: páginas de erro da interface web (a API responde JSON por conta própria) -->
   <error-page>

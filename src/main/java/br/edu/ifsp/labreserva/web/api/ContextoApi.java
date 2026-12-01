@@ -6,6 +6,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.util.Map;
+import jakarta.servlet.http.HttpSession;
 
 /** O que um Comando enxerga da requisição: parâmetros do caminho, corpo, usuário e resposta. */
 public class ContextoApi {
@@ -53,5 +54,26 @@ public class ContextoApi {
 
     public void semConteudo() {
         resp.setStatus(HttpServletResponse.SC_NO_CONTENT);
+    }
+    
+    /** Encerra a sessão atual do usuário, caso exista. */
+    public void encerrarSessao() {
+    	
+    	/** Busca a sessão sem criar uma nova. */
+        HttpSession sessao = req.getSession(false);
+
+        if (sessao != null) {
+            sessao.invalidate();
+        }
+    }
+    
+    /** Cria a sessão do usuário autenticado. */
+    public void iniciarSessao(UsuarioSessao usuario) {
+
+        HttpSession sessao = req.getSession(true);
+
+        req.changeSessionId();
+
+        sessao.setAttribute(UsuarioSessao.ATRIBUTO, usuario);
     }
 }
