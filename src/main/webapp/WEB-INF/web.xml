@@ -4,6 +4,61 @@
          xsi:schemaLocation="https://jakarta.ee/xml/ns/jakartaee https://jakarta.ee/xml/ns/jakartaee/web-app_6_0.xsd"
          version="6.0">
   <display-name>LabReserva</display-name>
+  
+  <!-- F01: define a codificação UTF-8 -->
+<filter>
+    <filter-name>FiltroEncoding</filter-name>
+    <filter-class>br.edu.ifsp.labreserva.filter.FiltroEncoding</filter-class>
+</filter>
+
+<filter-mapping>
+    <filter-name>FiltroEncoding</filter-name>
+    <url-pattern>/*</url-pattern>
+</filter-mapping>
+
+<!-- F04: Filtro de auditoria -->
+<filter>
+    <filter-name>FiltroAuditoria</filter-name>
+    <filter-class>br.edu.ifsp.labreserva.filter.FiltroAuditoria</filter-class>
+</filter>
+
+<filter-mapping>
+    <filter-name>FiltroAuditoria</filter-name>
+    <url-pattern>/*</url-pattern>
+</filter-mapping>
+
+<!-- F02: verifica se o usuario esta autenticado -->
+<filter>
+    <filter-name>FiltroAutenticacao</filter-name>
+    <filter-class>br.edu.ifsp.labreserva.filter.FiltroAutenticacao</filter-class>
+</filter>
+
+<filter-mapping>
+    <filter-name>FiltroAutenticacao</filter-name>
+    <url-pattern>/*</url-pattern>
+</filter-mapping>
+
+<!-- F03: Filtro de autorizacao -->
+<filter>
+    <filter-name>FiltroAutorizacao</filter-name>
+    <filter-class>br.edu.ifsp.labreserva.filter.FiltroAutorizacao</filter-class>
+</filter>
+
+<filter-mapping>
+    <filter-name>FiltroAutorizacao</filter-name>
+    <url-pattern>/*</url-pattern>
+</filter-mapping>
+
+<!-- F06: Listener do ciclo de vida da aplicacao -->
+<listener>
+    <listener-class>br.edu.ifsp.labreserva.listener.AplicacaoListener</listener-class>
+</listener>
+
+<!-- F06: Listener de controle das sessoes -->
+<listener>
+    <listener-class>br.edu.ifsp.labreserva.listener.SessaoListener</listener-class>
+</listener>
+
  <!-- S02: sessao é expirada em 30 minutos com inatividade --> 
  <session-config>
     <session-timeout>30</session-timeout>
