@@ -66,4 +66,14 @@ public class ContextoApi {
             sessao.invalidate();
         }
     }
+    
+    /** Cria a sessão do usuário autenticado. */
+    public void iniciarSessao(UsuarioSessao usuario) {
+
+        HttpSession sessao = req.getSession(true);
+
+        req.changeSessionId();
+
+        sessao.setAttribute(UsuarioSessao.ATRIBUTO, usuario);
+    }
 }
