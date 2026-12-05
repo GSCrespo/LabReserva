@@ -1,35 +1,48 @@
 package br.edu.ifsp.labreserva.dao;
 
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.SQLException;
+import javax.naming.InitialContext;
+import javax.naming.NamingException;
+import javax.sql.DataSource;
 
 
 public final class ConnectionFactory {
 
-	private static final String DRIVER  = "com.mysql.cj.jdbc.Driver";
-    private static final String URL     = "jdbc:mysql://localhost:3306/labreserva";
-    private static final String USUARIO = "root";
-    private static final String SENHA   = "SUA_SENHA_AQUI";
+    public static final String NOME_JNDI = "java:comp/env/jdbc/LabReservaDB";
 
-    static {
-        try {
-            Class.forName(DRIVER);
-        } catch (ClassNotFoundException e) {
-            throw new ExceptionInInitializerError(
-                    "Driver JDBC não encontrado (" + DRIVER + "). Copie o jar do MySQL para WEB-INF/lib.");
-        }
-    }
+    private static volatile DataSource dataSource;
 
     private ConnectionFactory() { }
 
     public static Connection getConnection() throws SQLException {
-        return DriverManager.getConnection(URL, USUARIO, SENHA);
+        return obterDataSource().getConnection();
     }
 
-    private static String valor(String chave, String padrao) {
-        String v = System.getProperty(chave);
-        if (v == null || v.isEmpty()) v = System.getenv(chave);
-        return (v == null || v.isEmpty()) ? padrao : v;
+    /**
+     * Usado somente FORA do Tomcat (importador de linha de comando, L05), onde não existe JNDI:
+     * o programa cria o seu DataSource e o registra aqui antes de chamar os serviços.
+     */
+    public static void configurar(DataSource fonte) {
+        dataSource = fonte;
+    }
+
+    private static DataSource obterDataSource() throws SQLException {
+        DataSource ds = dataSource;
+        if (ds == null) {
+            synchronized (ConnectionFactory.class) {
+                ds = dataSource;
+                if (ds == null) {
+                    try {
+                        ds = (DataSource) new InitialContext().lookup(NOME_JNDI);
+                    } catch (NamingException e) {
+                        throw new SQLException("DataSource " + NOME_JNDI
+                                + " não encontrado. Verifique o META-INF/context.xml.", e);
+                    }
+                    dataSource = ds;
+                }
+            }
+        }
+        return ds;
     }
 }

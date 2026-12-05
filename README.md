@@ -40,17 +40,21 @@ mysql -u root -p < schema.sql
 
 O script recria o banco `labreserva` com as tabelas e os dados de teste (4 laboratórios, sendo 1 inativo; 1 administrador; 2 professores; 3 alunos; reservas passadas e futuras em todos os status). As datas das reservas são relativas ao dia da execução e sempre caem em dias úteis, então o script pode ser executado novamente quando quiser.
 
-### 3. Conexão com o banco (senha de cada usuário)
+### 3. Conexão com o banco (JNDI e pool)
 
-Nesta etapa a conexão é obtida em `src/main/java/br/edu/ifsp/labreserva/dao/ConnectionFactory.java`. **Cada integrante deve trocar `SUA_SENHA_AQUI` pela senha do seu MySQL local** (e `USUARIO`, se não for `root`).
+A aplicação obtém as conexões de um pool do Tomcat: o `DataSource` `jdbc/LabReservaDB` é declarado em `src/main/webapp/META-INF/context.xml` (pool com `maxTotal="10"`, `maxIdle="5"` e `maxWaitMillis="10000"`) e acessado por lookup JNDI na classe `ConnectionFactory`. Não há `DriverManager` no código que roda no Tomcat.
 
-**Não commite essa alteração.** Para o Git ignorar a mudança local do arquivo:
+**Cada integrante deve trocar `username` e `password` no `context.xml` pelos do seu MySQL local.** Não commite essa alteração. Para o Git ignorar a mudança local do arquivo:
 
 ```bash
-git update-index --skip-worktree src/main/java/br/edu/ifsp/labreserva/dao/ConnectionFactory.java
+git update-index --skip-worktree src/main/webapp/META-INF/context.xml
 ```
 
-> Na entrega final, a conexão passa a vir do `DataSource` JNDI `jdbc/LabReservaDB`, declarado em `META-INF/context.xml` (N01 e N02). Esta seção será atualizada.
+Observações:
+
+- O jar `mysql-connector-j` continua em `WEB-INF/lib`. Se o console mostrar `Cannot create JDBC driver`, copie o jar também para a pasta `lib` do Tomcat.
+- Depois de alterar o `context.xml`, na aba *Servers* clique com o direito no servidor, escolha *Clean...* e reinicie.
+- Ao subir a aplicação, o console deve mostrar `[LabReserva] Banco conectado com sucesso!`. Se mostrar `DataSource java:comp/env/jdbc/LabReservaDB não encontrado`, o Eclipse não aplicou o `context.xml`: copie o elemento `<Resource>` para o `context.xml` do projeto *Servers* (pasta do servidor, em *Project Explorer*).
 
 ### 4. Deploy no Tomcat
 
@@ -135,7 +139,7 @@ Os dois cookies possuem validade de 30 dias e proteção HttpOnly. Nenhuma senha
 
 ### Conexão do importador de linha de comando (N02)
 
-_A preencher na entrega final._
+O importador (`cli.ImportadorReservas`) roda fora do Tomcat, onde não existe JNDI. Por isso ele monta o seu próprio `DataSource` simples, com `DriverManager` (permitido, pois esse código não roda no Tomcat), usando URL, usuário e senha recebidos por argumento ou variável de ambiente, e o registra com `ConnectionFactory.configurar(dataSource)` antes de chamar os serviços. Assim ele usa as mesmas operações de serviço da web, que continuam pedindo conexões à `ConnectionFactory`.
 
 ## API e Postman
 
