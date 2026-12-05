@@ -8,6 +8,8 @@ import br.edu.ifsp.labreserva.model.Reserva;
 import br.edu.ifsp.labreserva.model.Usuario;
 import br.edu.ifsp.labreserva.model.enums.Perfil;
 import br.edu.ifsp.labreserva.model.enums.StatusReserva;
+import br.edu.ifsp.labreserva.service.ReservaService.Operacao;
+
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.DayOfWeek;
@@ -196,9 +198,9 @@ public class ReservaService {
     // ===================== infraestrutura de transação =====================
 
     private <T> T emTransacao(Operacao<T> operacao) {
-        try (Connection conn = ConnectionFactory.getConnection()) { 
-            conn.setAutoCommit(false);
+        try (Connection conn = ConnectionFactory.getConnection()) {   // close() devolve ao pool (N03)
             try {
+                conn.setAutoCommit(false);
                 T resultado = operacao.executar(conn);
                 conn.commit();
                 return resultado;
@@ -208,9 +210,19 @@ public class ReservaService {
             } catch (RuntimeException e) {
                 reverter(conn);
                 throw e;
+            } finally {
+                restaurarAutoCommit(conn);   // a conexão volta ao pool no modo padrão
             }
         } catch (SQLException e) {
             throw new AplicacaoException("Erro ao acessar o banco de dados.", e);
+        }
+    }
+
+    private void restaurarAutoCommit(Connection conn) {
+        try {
+            conn.setAutoCommit(true);
+        } catch (SQLException ignorada) {
+            // se a conexão estiver quebrada, o pool a descarta
         }
     }
 
