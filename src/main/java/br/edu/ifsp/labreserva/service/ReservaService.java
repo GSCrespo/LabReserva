@@ -8,7 +8,6 @@ import br.edu.ifsp.labreserva.model.Reserva;
 import br.edu.ifsp.labreserva.model.Usuario;
 import br.edu.ifsp.labreserva.model.enums.Perfil;
 import br.edu.ifsp.labreserva.model.enums.StatusReserva;
-import br.edu.ifsp.labreserva.service.ReservaService.Operacao;
 
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -31,7 +30,7 @@ public class ReservaService {
     private static final int MAX_SEMANAS = 8;
 
     @FunctionalInterface
-    private interface Operacao<T> {
+	public interface Operacao<T> {
         T executar(Connection conn) throws SQLException;
     }
 
