@@ -64,7 +64,50 @@ Observações:
 
 ### 5. Importador de linha de comando
 
-_Entrega final (L05)._
+O importador (`br.edu.ifsp.labreserva.cli.ImportadorReservas`) roda **fora do Tomcat**. Ele autentica um administrador e cria
+cada linha de um CSV pela mesma operação de serviço da web (`ReservaService.reservar` ou `reservarRecorrente`), informa o
+resultado de cada linha e continua depois de um erro.
+
+Formato do CSV (separador `;`, uma reserva por linha; veja `exemplos/reservas_semestre.csv`):
+
+```
+laboratorio;data;inicio;fim;participantes;semanas;finalidade
+LAB01;2026-12-14;14:00;16:00;25;4;Aula de Banco de Dados
+```
+
+- `data`: `aaaa-mm-dd` ou `dd/mm/aaaa`. `semanas`: vazio ou 1 para reserva avulsa; de 2 a 8 para recorrente.
+- As reservas entram em nome do administrador e seguem as mesmas regras da web (horário, 30 dias de antecedência, conflito, capacidade).
+- Linhas vazias e linhas começadas por `#` são ignoradas.
+
+**Pelo Eclipse:** *Run > Run Configurations > Java Application*, projeto `LabReserva`, classe
+`br.edu.ifsp.labreserva.cli.ImportadorReservas`, aba *Arguments*:
+
+**Pelo terminal** (na raiz do projeto, depois de compilar no Eclipse):
+
+```bash
+java -cp "build/classes;src/main/webapp/WEB-INF/lib/*" br.edu.ifsp.labreserva.cli.ImportadorReservas exemplos/reservas_semestre.csv --email admin@ifsp.edu.br --senha admin123 --db-senha SENHA_DO_SEU_MYSQL
+```
+
+Opções do banco (valores padrão: `jdbc:mysql://localhost:3306/labreserva`, usuário `root`): `--db-url`, `--db-user` e `--db-senha`.
+As credenciais também podem vir das variáveis `LABRESERVA_ADMIN_EMAIL`, `LABRESERVA_ADMIN_SENHA`, `LABRESERVA_DB_URL`,
+`LABRESERVA_DB_USER` e `LABRESERVA_DB_PASSWORD`. Código de saída: `0` tudo certo, `1` alguma linha falhou, `2` erro de uso ou de login.
+
+
+### Service Layer e tratamento de erros
+
+As operações de negócio ficam nos serviços (`AuthService`, `LaboratorioService`, `ReservaService` e `DashboardService`), cada um com contrato
+(interface) e implementação (`*Impl`). A web, a API e o importador chamam os mesmos serviços. Os serviços não importam `jakarta.servlet` e
+recebem o usuário autenticado como parâmetro; os Page Controllers e os Commands só traduzem entrada e saída.
+
+As falhas chegam aos clientes como exceções da aplicação, mapeadas para o status HTTP da API:
+
+| Exceção | Quando | Status |
+|---|---|---|
+| `DadosInvalidosException` | formato inválido (horário, finalidade, campos do laboratório, semanas) | 400 |
+| `AcessoNegadoException` | perfil sem permissão ou reserva de outro usuário | 403 |
+| `NaoEncontradoException` | laboratório ou reserva inexistente | 404 |
+| `ConflitoHorarioException` | faixa já ocupada | 409 |
+| `RegraNegocioException` | antecedência, duração, capacidade, limite de reservas, prazo de cancelamento | 422 |
 
 ### 6. Usuários de teste
 
@@ -165,7 +208,5 @@ Prints das páginas da tabela 5.1:
 
 | Nome completo | Prontuário | Temas |
 |---|---|---|
-| Guilherme Siguli Crespo | AQ3045811 | Entrega parcial - J01-07 e W01-W06 |
-| Miguel Ferreira Prates Araujo | AQ3045803 | Entrega parcial - S01-05 e L01-L05 |
-|  |  |  |
-|  |  |  |
+| Guilherme Siguli Crespo | AQ3045811 | Entrega parcial - J01-07 e W01-W06 | Entrega Final - L01-05 e N01-N03
+| Miguel Ferreira Prates Araujo | AQ3045803 | Entrega parcial - S01-05 e L01-L05 | Entrega Final - D01-04 e A01-04

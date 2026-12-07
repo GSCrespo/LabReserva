@@ -1,7 +1,9 @@
 package br.edu.ifsp.labreserva.web.page;
 
 import br.edu.ifsp.labreserva.model.Usuario;
+import br.edu.ifsp.labreserva.service.AplicacaoException;
 import br.edu.ifsp.labreserva.service.AuthService;
+import br.edu.ifsp.labreserva.service.AuthServiceImpl;
 import br.edu.ifsp.labreserva.web.UsuarioSessao;
 
 import jakarta.servlet.ServletException;
@@ -12,7 +14,6 @@ import jakarta.servlet.http.HttpSession;
 import jakarta.servlet.http.Cookie;
 
 import java.io.IOException;
-import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -22,7 +23,7 @@ public class LoginPage extends PaginaServlet {
 
     private static final long serialVersionUID = 1L;
 
-    private final AuthService authService = new AuthService();
+    private final AuthService authService = new AuthServiceImpl();
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp)
@@ -111,9 +112,8 @@ public class LoginPage extends PaginaServlet {
 
                 erros.add("E-mail ou senha inválidos.");
 
-            } catch (SQLException e) {
-                log("Erro ao autenticar usuário", e);
-                erros.add("Não foi possível realizar o login.");
+            } catch (AplicacaoException e) {
+                throw new ServletException(e);
             }
         }
 

@@ -1,6 +1,7 @@
 package br.edu.ifsp.labreserva.web.api;
 
 import br.edu.ifsp.labreserva.service.ReservaService;
+import br.edu.ifsp.labreserva.service.ReservaServiceImpl;
 import br.edu.ifsp.labreserva.web.api.comando.AprovarReservaComando;
 import br.edu.ifsp.labreserva.web.api.comando.LogoutComando;
 import br.edu.ifsp.labreserva.web.api.comando.MeComando;
@@ -15,7 +16,7 @@ public final class RotasApi {
     private RotasApi() { }
 
     public static void registrar(Roteador r) {
-        ReservaService reservaService = new ReservaService();
+        ReservaService reservaService = new ReservaServiceImpl();
         
         r.registrar("POST", "/auth/login",   			   new LoginComando());
         r.registrar("POST", "/auth/logout", 			   new LogoutComando());
