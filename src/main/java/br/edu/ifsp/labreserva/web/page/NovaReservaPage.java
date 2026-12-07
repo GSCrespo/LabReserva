@@ -11,6 +11,7 @@ import br.edu.ifsp.labreserva.service.ConflitoHorarioException;
 import br.edu.ifsp.labreserva.service.NaoEncontradoException;
 import br.edu.ifsp.labreserva.service.RegraNegocioException;
 import br.edu.ifsp.labreserva.service.ReservaService;
+import br.edu.ifsp.labreserva.service.ReservaServiceImpl;
 import br.edu.ifsp.labreserva.validator.ReservaValidator;
 import br.edu.ifsp.labreserva.web.UsuarioSessao;
 import jakarta.servlet.ServletException;
@@ -32,7 +33,7 @@ public class NovaReservaPage extends PaginaServlet {
     private static final long serialVersionUID = 1L;
 
     private final ReservaValidator validator = new ReservaValidator();
-    private final ReservaService reservaService = new ReservaService();
+    private final ReservaService reservaService = new ReservaServiceImpl();
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
