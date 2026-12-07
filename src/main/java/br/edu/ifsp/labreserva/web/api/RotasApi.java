@@ -5,6 +5,8 @@ import br.edu.ifsp.labreserva.web.api.comando.AprovarReservaComando;
 import br.edu.ifsp.labreserva.web.api.comando.LogoutComando;
 import br.edu.ifsp.labreserva.web.api.comando.MeComando;
 import br.edu.ifsp.labreserva.web.api.comando.LoginComando;
+import br.edu.ifsp.labreserva.web.api.comando.CriarReservaComando;
+import br.edu.ifsp.labreserva.web.api.comando.ReservaRecorrenteComando;
 
 /**
  * Registro de todos os endpoints da API (tabela 5.2). Para criar um endpoint novo, basta
@@ -26,8 +28,8 @@ public final class RotasApi {
         r.registrar("PUT",    "/laboratorios/{id}",        new ComandoPendente("L01, A01"));
 
         r.registrar("GET",    "/reservas",                 new ComandoPendente("L01, A01"));
-        r.registrar("POST",   "/reservas",                 new ComandoPendente("D01, A01"));
-        r.registrar("POST",   "/reservas/recorrentes",     new ComandoPendente("D01, A01"));
+        r.registrar("POST", "/reservas", 				   new CriarReservaComando(reservaService));
+        r.registrar("POST", "/reservas/recorrentes", 	   new ReservaRecorrenteComando(reservaService));
         r.registrar("DELETE", "/reservas/{id}",            new ComandoPendente("L01, A01"));
         r.registrar("PATCH",  "/reservas/{id}/aprovar",    new AprovarReservaComando(reservaService));
         r.registrar("PATCH",  "/reservas/{id}/recusar",    new ComandoPendente("L01, A01"));

@@ -2,6 +2,8 @@ package br.edu.ifsp.labreserva.web.api;
 
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import br.edu.ifsp.labreserva.dto.ErroDTO;
+import com.google.gson.Gson;
 
 /** Escrita de respostas JSON (sem biblioteca externa). Erros seguem sempre o formato {"erro": "..."}. */
 public final class RespostaJson {
@@ -14,10 +16,15 @@ public final class RespostaJson {
         resp.getWriter().write(json);
     }
 
-    /** Usa setStatus (e não sendError) para a página de erro HTML do web.xml nunca atender a API. */
-    public static void erro(HttpServletResponse resp, int status, String mensagem) throws IOException {
-        escrever(resp, status, "{\"erro\": \"" + escapar(mensagem) + "\"}");
-    }
+    public static void erro(HttpServletResponse resp, int status,
+            String mensagem) throws IOException {
+
+    		ErroDTO dto = new ErroDTO(mensagem == null ? "" : mensagem);
+
+    		Gson gson = new Gson();
+
+			escrever(resp, status, gson.toJson(dto));
+	}
 
     public static String escapar(String texto) {
         if (texto == null) return "";

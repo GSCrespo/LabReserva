@@ -3,6 +3,8 @@ package br.edu.ifsp.labreserva.web.api.comando;
 import br.edu.ifsp.labreserva.web.api.Comando;
 import br.edu.ifsp.labreserva.web.api.ContextoApi;
 import br.edu.ifsp.labreserva.web.UsuarioSessao;
+import br.edu.ifsp.labreserva.dto.UsuarioSessaoDTO;
+
 import com.google.gson.Gson;
 import java.io.IOException;
 
@@ -12,14 +14,17 @@ public class MeComando implements Comando {
     @Override
     public void executar(ContextoApi ctx) throws IOException {
 
-        /** Verifica se existe um usuário autenticado. */
         UsuarioSessao usuario = ctx.exigirUsuario();
 
-        /** Converte os dados da sessão para JSON.*/
-        Gson gson = new Gson();
-        String json = gson.toJson(usuario);
+        UsuarioSessaoDTO dto = new UsuarioSessaoDTO(
+                usuario.getId(),
+                usuario.getNome(),
+                usuario.getPerfil()
+        );
 
-        /** Retorna os dados do usuário com status HTTP 200.*/
+        Gson gson = new Gson();
+        String json = gson.toJson(dto);
+
         ctx.responder(200, json);
     }
 }
