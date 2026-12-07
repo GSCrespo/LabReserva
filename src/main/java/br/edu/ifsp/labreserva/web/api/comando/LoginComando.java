@@ -6,6 +6,7 @@ import br.edu.ifsp.labreserva.web.api.ErroApiException;
 import br.edu.ifsp.labreserva.web.UsuarioSessao;
 import br.edu.ifsp.labreserva.service.AuthService;
 import br.edu.ifsp.labreserva.model.Usuario;
+import br.edu.ifsp.labreserva.mapper.UsuarioMapper;
 
 import br.edu.ifsp.labreserva.dto.LoginDTO;
 import br.edu.ifsp.labreserva.dto.UsuarioDTO;
@@ -66,12 +67,7 @@ public class LoginComando implements Comando {
 
             ctx.iniciarSessao(sessao);
 
-            UsuarioDTO dto = new UsuarioDTO(
-                    usuario.getId(),
-                    usuario.getNome(),
-                    usuario.getEmail(),
-                    usuario.getPerfil()
-            );
+            UsuarioDTO dto = UsuarioMapper.paraDTO(usuario);
 
             ctx.responder(200, gson.toJson(dto));
 

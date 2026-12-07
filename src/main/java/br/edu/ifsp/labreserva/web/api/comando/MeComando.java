@@ -4,11 +4,11 @@ import br.edu.ifsp.labreserva.web.api.Comando;
 import br.edu.ifsp.labreserva.web.api.ContextoApi;
 import br.edu.ifsp.labreserva.web.UsuarioSessao;
 import br.edu.ifsp.labreserva.dto.UsuarioSessaoDTO;
+import br.edu.ifsp.labreserva.mapper.UsuarioMapper;
 
 import com.google.gson.Gson;
 import java.io.IOException;
 
-/** S03 - Retorna os dados do usuário autenticado. */
 public class MeComando implements Comando {
 
     @Override
@@ -16,15 +16,10 @@ public class MeComando implements Comando {
 
         UsuarioSessao usuario = ctx.exigirUsuario();
 
-        UsuarioSessaoDTO dto = new UsuarioSessaoDTO(
-                usuario.getId(),
-                usuario.getNome(),
-                usuario.getPerfil()
-        );
+        UsuarioSessaoDTO dto = UsuarioMapper.paraDTO(usuario);
 
         Gson gson = new Gson();
-        String json = gson.toJson(dto);
 
-        ctx.responder(200, json);
+        ctx.responder(200, gson.toJson(dto));
     }
 }
