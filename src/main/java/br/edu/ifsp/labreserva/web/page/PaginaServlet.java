@@ -1,6 +1,5 @@
 package br.edu.ifsp.labreserva.web.page;
 
-import br.edu.ifsp.labreserva.dao.LaboratorioDAO;
 import br.edu.ifsp.labreserva.model.Laboratorio;
 import br.edu.ifsp.labreserva.service.AcessoNegadoException;
 import br.edu.ifsp.labreserva.web.UsuarioSessao;
@@ -10,8 +9,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
-import java.sql.Connection;
-import java.sql.SQLException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -91,15 +88,6 @@ public abstract class PaginaServlet extends HttpServlet {
         }
     }
 
-    /** Laboratórios indexados pelo id, para a JSP mostrar o código: ${labs[reserva.laboratorioId].codigo}. */
-    protected static Map<Long, Laboratorio> laboratoriosPorId(Connection conn) throws SQLException {
-        Map<Long, Laboratorio> mapa = new LinkedHashMap<>();
-        for (Laboratorio l : new LaboratorioDAO(conn).listarTodos()) {
-            mapa.put(l.getId(), l);
-        }
-        return mapa;
-    }
-    
     /** Laboratórios indexados pelo id, para a JSP mostrar o código: ${labs[reserva.laboratorioId].codigo}. */
     protected static Map<Long, Laboratorio> indexarPorId(List<Laboratorio> laboratorios) {
         Map<Long, Laboratorio> mapa = new LinkedHashMap<>();
