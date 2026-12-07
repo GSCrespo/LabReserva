@@ -1,50 +1,48 @@
 package br.edu.ifsp.labreserva.web.page;
 
-import br.edu.ifsp.labreserva.dao.ConnectionFactory;
-import br.edu.ifsp.labreserva.dao.LaboratorioDAO;
-import br.edu.ifsp.labreserva.model.Laboratorio;
 import br.edu.ifsp.labreserva.model.Reserva;
+import br.edu.ifsp.labreserva.model.Usuario;
 import br.edu.ifsp.labreserva.model.enums.StatusReserva;
-import br.edu.ifsp.labreserva.service.AcessoNegadoException;
-import br.edu.ifsp.labreserva.service.AplicacaoException;
-import br.edu.ifsp.labreserva.service.ConflitoHorarioException;
-import br.edu.ifsp.labreserva.service.NaoEncontradoException;
-import br.edu.ifsp.labreserva.service.RegraNegocioException;
+import br.edu.ifsp.labreserva.service.ErroNegocioException;
+import br.edu.ifsp.labreserva.service.LaboratorioService;
+import br.edu.ifsp.labreserva.service.LaboratorioServiceImpl;
 import br.edu.ifsp.labreserva.service.ReservaService;
 import br.edu.ifsp.labreserva.service.ReservaServiceImpl;
-import br.edu.ifsp.labreserva.validator.ReservaValidator;
 import br.edu.ifsp.labreserva.web.UsuarioSessao;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.sql.Connection;
-import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Page Controller de /reservas/nova: formulário com Validator + PRG (avulsa e recorrente). */
+/**
+ * Page Controller de /reservas/nova: converte o formulário em Reserva e chama o serviço (PRG).
+ * A validação de formato e as regras de negócio ficam no serviço (L02).
+ */
 @WebServlet("/reservas/nova")
 public class NovaReservaPage extends PaginaServlet {
 
     private static final long serialVersionUID = 1L;
 
-    private final ReservaValidator validator = new ReservaValidator();
     private final ReservaService reservaService = new ReservaServiceImpl();
+    private final LaboratorioService laboratorioService = new LaboratorioServiceImpl();
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        if (usuarioOuLogin(req, resp) == null) return;
-        abrirFormulario(req, resp, null);   // campos opcionais pré-preenchidos por param.* (link da agenda)
+        UsuarioSessao logado = usuarioOuLogin(req, resp);
+        if (logado == null) return;
+        abrirFormulario(req, resp, logado.paraUsuario(), null);   // campos pré-preenchidos por param.* (link da agenda)
     }
 
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        UsuarioSessao usuario = usuarioOuLogin(req, resp);
-        if (usuario == null) return;
+        UsuarioSessao logado = usuarioOuLogin(req, resp);
+        if (logado == null) return;
+        Usuario usuario = logado.paraUsuario();
 
         List<String> erros = new ArrayList<>();
         Reserva pedido = lerPedido(req, erros);
@@ -57,35 +55,29 @@ public class NovaReservaPage extends PaginaServlet {
                 erros.add("Informe o número de semanas da recorrência (de 2 a 8).");
             }
         }
-        if (erros.isEmpty()) {
-            erros.addAll(validator.validar(pedido));       // todas as mensagens de uma vez
-        }
         if (!erros.isEmpty()) {
-            abrirFormulario(req, resp, erros);             // erro de validação: FORWARD
+            abrirFormulario(req, resp, usuario, erros);            // texto que não virou número/data: FORWARD
             return;
         }
 
         try {
             String mensagem;
             if (recorrente) {
-                List<Reserva> criadas = reservaService.reservarRecorrente(usuario.paraUsuario(), pedido, semanas);
+                List<Reserva> criadas = reservaService.reservarRecorrente(usuario, pedido, semanas);
                 mensagem = criadas.size() + " reservas recorrentes criadas.";
             } else {
-                Reserva criada = reservaService.reservar(usuario.paraUsuario(), pedido);
+                Reserva criada = reservaService.reservar(usuario, pedido);
                 mensagem = criada.getStatus() == StatusReserva.PENDENTE
                         ? "Reserva solicitada. Ela aguarda a aprovação do administrador."
                         : "Reserva confirmada.";
             }
             redirecionar(req, resp, "/minhas-reservas", mensagem);   // sucesso: REDIRECT
-        } catch (ConflitoHorarioException | RegraNegocioException | AcessoNegadoException
-                | NaoEncontradoException e) {
-            abrirFormulario(req, resp, List.of(e.getMessage()));
-        } catch (AplicacaoException e) {
-            throw new ServletException(e);                 // falha de infraestrutura: página 500
+        } catch (ErroNegocioException e) {
+            abrirFormulario(req, resp, usuario, e.getMensagens());   // dados inválidos, regra, conflito: FORWARD
         }
     }
 
-    /** Converte os parâmetros em Reserva; problemas de conversão viram mensagens em "erros". */
+    /** Converte os parâmetros em Reserva; texto que não vira número, data ou hora gera mensagem em "erros". */
     private Reserva lerPedido(HttpServletRequest req, List<String> erros) {
         Reserva r = new Reserva();
 
@@ -122,17 +114,9 @@ public class NovaReservaPage extends PaginaServlet {
         }
     }
 
-    private void abrirFormulario(HttpServletRequest req, HttpServletResponse resp, List<String> erros)
-            throws ServletException, IOException {
-        List<Laboratorio> ativos = new ArrayList<>();
-        try (Connection conn = ConnectionFactory.getConnection()) {
-            for (Laboratorio l : new LaboratorioDAO(conn).listarTodos()) {
-                if (l.isAtivo()) ativos.add(l);
-            }
-        } catch (SQLException e) {
-            throw new ServletException("Erro ao consultar os laboratórios.", e);
-        }
-        req.setAttribute("laboratorios", ativos);
+    private void abrirFormulario(HttpServletRequest req, HttpServletResponse resp, Usuario usuario,
+            List<String> erros) throws ServletException, IOException {
+        req.setAttribute("laboratorios", laboratorioService.listarAtivos(usuario));
         if (erros == null) {
             encaminhar(req, resp, "reserva-form.jsp");
         } else {
