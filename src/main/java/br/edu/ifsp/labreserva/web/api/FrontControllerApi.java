@@ -5,6 +5,7 @@ import br.edu.ifsp.labreserva.service.AplicacaoException;
 import br.edu.ifsp.labreserva.service.ConflitoHorarioException;
 import br.edu.ifsp.labreserva.service.NaoEncontradoException;
 import br.edu.ifsp.labreserva.service.RegraNegocioException;
+import br.edu.ifsp.labreserva.service.DadosInvalidosException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
@@ -51,6 +52,8 @@ public class FrontControllerApi extends HttpServlet {
             rota.get().comando().executar(new ContextoApi(req, resp, rota.get().parametros()));
         } catch (ErroApiException e) {
             RespostaJson.erro(resp, e.getStatus(), e.getMessage());
+        } catch (DadosInvalidosException e) {
+                RespostaJson.erro(resp, 400, e.getMessage());    
         } catch (ConflitoHorarioException e) {
             RespostaJson.erro(resp, 409, e.getMessage());
         } catch (RegraNegocioException e) {
