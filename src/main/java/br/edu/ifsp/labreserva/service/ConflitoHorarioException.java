@@ -6,7 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Faixa de horário já ocupada. Futuro HTTP 409. Guarda as datas que falharam (J06). */
-public class ConflitoHorarioException extends AplicacaoException {
+public class ConflitoHorarioException extends ErroNegocioException {
     private static final long serialVersionUID = 1L;
     private static final DateTimeFormatter BR = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
