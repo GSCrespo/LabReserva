@@ -12,6 +12,59 @@
       "item": [
         {
           "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Login realizado com sucesso\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"email\": \"{{adminEmail}}\",\r\n    \"senha\": \"{{adminSenha}}\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login ADMIN novamente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Login ADMIN realizado com sucesso\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [],
@@ -39,6 +92,19 @@
         },
         {
           "name": "Me",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Usuario autenticado com sucesso\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
@@ -57,6 +123,19 @@
         },
         {
           "name": "Logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Logout realizado com sucesso\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [],
@@ -72,6 +151,77 @@
             }
           },
           "response": []
+        },
+        {
+          "name": "Login aluno",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Login do aluno realizado com sucesso\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"email\": \"carla@aluno.ifsp.edu.br\",\r\n    \"senha\": \"{{alunoSenha}}\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Erro 401 - Usuario nao autenticado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Usuario nao autenticado - 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
+            }
+          },
+          "response": []
         }
       ]
     },
@@ -80,6 +230,19 @@
       "item": [
         {
           "name": "Listar laboratório",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Laboratorios listados com sucesso\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
@@ -97,12 +260,29 @@
         },
         {
           "name": "Cadastrar laboratório",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Laboratorio cadastrado com sucesso\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 201) {",
+                  "    pm.environment.set(\"laboratorioId\", pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n    \"nome\": \"Laboratório Teste Postman\",\r\n    \"capacidade\": 30,\r\n    \"ativo\": true\r\n}",
+              "raw": "{\r\n    \"codigo\": \"LABTEST{{$timestamp}}\",\r\n    \"nome\": \"Laboratorio de Teste\",\r\n    \"capacidade\": 30,\r\n    \"recursos\": \"Computadores e projetor\",\r\n    \"ativo\": true\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -123,12 +303,25 @@
         },
         {
           "name": "Atualizar laboratório",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Laboratorio atualizado com sucesso\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "PUT",
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n    \"nome\": \"Laboratório Teste Atualizado\",\r\n    \"capacidade\": 40,\r\n    \"ativo\": true\r\n}",
+              "raw": "{\r\n    \"codigo\": \"LABA{{$timestamp}}\",\r\n    \"nome\": \"Laboratorio de Teste Atualizado\",\r\n    \"capacidade\": 40,\r\n    \"recursos\": \"Computadores e projetor\",\r\n    \"ativo\": true\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -136,7 +329,14 @@
               }
             },
             "url": {
-              "raw": ""
+              "raw": "{{baseUrl}}/laboratorios/{{laboratorioId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "laboratorios",
+                "{{laboratorioId}}"
+              ]
             }
           },
           "response": []
@@ -148,6 +348,19 @@
       "item": [
         {
           "name": "Listar reservas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Reservas listadas com sucesso\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
@@ -165,12 +378,29 @@
         },
         {
           "name": "Criar reserva",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Reserva criada com sucesso\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 201) {",
+                  "    pm.environment.set(\"reservaId\", pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n    \"laboratorioId\": {{laboratorioId}},\r\n    \"data\": \"{{dataReserva}}\",\r\n    \"horaInicio\": \"08:00\",\r\n    \"horaFim\": \"10:00\",\r\n    \"participantes\": 10,\r\n    \"finalidade\": \"Teste de reserva Postman\"\r\n}",
+              "raw": "{\r\n    \"laboratorioId\": {{laboratorioId}},\r\n    \"data\": \"{{dataReserva}}\",\r\n    \"horaInicio\": \"09:00\",\r\n    \"horaFim\": \"10:00\",\r\n    \"participantes\": 10,\r\n    \"finalidade\": \"Teste automatizado A04\"\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -191,12 +421,25 @@
         },
         {
           "name": "Reserva recorrente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Reserva recorrente criada com sucesso\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n    \"laboratorioId\": {{laboratorioId}},\r\n    \"data\": \"{{dataReserva}}\",\r\n    \"horaInicio\": \"14:00\",\r\n    \"horaFim\": \"16:00\",\r\n    \"participantes\": 10,\r\n    \"finalidade\": \"Teste de reserva recorrente\",\r\n    \"semanas\": 2\r\n}",
+              "raw": "{\r\n    \"laboratorioId\": {{laboratorioId}},\r\n    \"data\": \"{{dataReserva}}\",\r\n    \"horaInicio\": \"14:00\",\r\n    \"horaFim\": \"15:00\",\r\n    \"participantes\": 10,\r\n    \"finalidade\": \"Teste de reserva recorrente\",\r\n    \"semanas\": 2\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -218,6 +461,19 @@
         },
         {
           "name": "Cancelar reserva",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Reserva cancelada com sucesso\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "DELETE",
             "header": [],
@@ -236,9 +492,31 @@
         },
         {
           "name": "Aprovar reserva",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Reserva aprovada com sucesso\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "PATCH",
             "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"email\": \"{{alunoEmail}}\",\r\n    \"senha\": \"{{alunoSenha}}\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
             "url": {
               "raw": "{{baseUrl}}/reservas/{{reservaAprovarId}}/aprovar",
               "host": [
@@ -255,6 +533,19 @@
         },
         {
           "name": "Recusar reserva",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Reserva recusada com sucesso\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "PATCH",
             "header": [],
@@ -271,6 +562,209 @@
             }
           },
           "response": []
+        },
+        {
+          "name": "Criar reserva para aprovação",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Reserva pendente criada com sucesso\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 201) {",
+                  "    pm.environment.set(\"reservaAprovarId\", pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"laboratorioId\": {{laboratorioId}},\r\n    \"data\": \"{{dataReserva}}\",\r\n    \"horaInicio\": \"10:00\",\r\n    \"horaFim\": \"11:00\",\r\n    \"participantes\": 10,\r\n    \"finalidade\": \"Teste de aprovacao\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/reservas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reservas"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Criar reserva para recusa",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Reserva para recusa criada com sucesso\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 201) {",
+                  "    pm.environment.set(\"reservaRecusarId\", pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"laboratorioId\": {{laboratorioId}},\r\n    \"data\": \"{{dataReserva}}\",\r\n    \"horaInicio\": \"11:00\",\r\n    \"horaFim\": \"12:00\",\r\n    \"participantes\": 10,\r\n    \"finalidade\": \"Teste de recusa\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/reservas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reservas"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Erro 400 - Dados invalidos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Dados invalidos - 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/reservas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reservas"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Erro 409 - Conflito de reserva",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Conflito de reserva - 409\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"laboratorioId\": {{laboratorioId}},\r\n    \"data\": \"{{dataReserva}}\",\r\n    \"horaInicio\": \"10:00\",\r\n    \"horaFim\": \"11:00\",\r\n    \"participantes\": 10,\r\n    \"finalidade\": \"Teste de conflito\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/reservas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reservas"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Erro 422 - Horario invalido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Violacao de regra de negocio - 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"laboratorioId\": {{laboratorioId}},\r\n    \"data\": \"{{dataReserva}}\",\r\n    \"horaInicio\": \"05:00\",\r\n    \"horaFim\": \"06:00\",\r\n    \"participantes\": 10,\r\n    \"finalidade\": \"Teste fora do horario permitido\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/reservas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reservas"
+              ]
+            }
+          },
+          "response": []
         }
       ]
     },
@@ -279,6 +773,49 @@
       "item": [
         {
           "name": "Dashboard",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Dashboard consultado com sucesso\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/dashboard",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dashboard"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Erro 403 - Acesso negado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Aluno sem permissao - 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
@@ -301,11 +838,24 @@
       "item": [
         {
           "name": "Consultar agenda",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Agenda publica consultada com sucesso\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/publico/agenda?lab={{laboratorioId}}&data={{dataReserva}}",
+              "raw": "{{baseUrl}}/publico/agenda?lab=LAB01&data={{dataReserva}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -316,7 +866,48 @@
               "query": [
                 {
                   "key": "lab",
-                  "value": "{{laboratorioId}}"
+                  "value": "LAB01"
+                },
+                {
+                  "key": "data",
+                  "value": "{{dataReserva}}"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Erro 404 - Laboratorio inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Laboratorio nao encontrado - 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/publico/agenda?lab=INEXISTENTE&data={{dataReserva}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "publico",
+                "agenda"
+              ],
+              "query": [
+                {
+                  "key": "lab",
+                  "value": "INEXISTENTE"
                 },
                 {
                   "key": "data",
