@@ -36,8 +36,10 @@ public class ReservaDAO {
 
     private Optional<Reserva> buscarPorId(long id, boolean travar) throws SQLException {
         String sql = "SELECT " + COLUNAS + " FROM reservas WHERE id = ?" + (travar ? " FOR UPDATE" : "");
+
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setLong(1, id);
+
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? Optional.of(mapear(rs)) : Optional.empty();
             }
@@ -46,17 +48,20 @@ public class ReservaDAO {
 
     public boolean atualizarStatus(long id, StatusReserva novoStatus) throws SQLException {
         String sql = "UPDATE reservas SET status = ? WHERE id = ?";
+
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, novoStatus.name());
             ps.setLong(2, id);
             return ps.executeUpdate() > 0;
         }
     }
+
     /** Agenda de um laboratório entre duas datas (inclusive): só reservas ativas. */
     public List<Reserva> listarAgenda(long laboratorioId, LocalDate de, LocalDate ate) throws SQLException {
         String sql = "SELECT " + COLUNAS + " FROM reservas "
                 + "WHERE laboratorio_id = ? AND data BETWEEN ? AND ? AND status IN ('PENDENTE','CONFIRMADA') "
                 + "ORDER BY data, hora_inicio";
+
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setLong(1, laboratorioId);
             ps.setObject(2, de);
@@ -69,6 +74,7 @@ public class ReservaDAO {
     public List<Reserva> listarPorUsuario(long usuarioId) throws SQLException {
         String sql = "SELECT " + COLUNAS + " FROM reservas WHERE usuario_id = ? "
                 + "ORDER BY data DESC, hora_inicio DESC";
+
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setLong(1, usuarioId);
             return lista(ps);
@@ -78,7 +84,40 @@ public class ReservaDAO {
     /** Reservas aguardando aprovação do administrador. */
     public List<Reserva> listarPendentes() throws SQLException {
         String sql = "SELECT " + COLUNAS + " FROM reservas WHERE status = 'PENDENTE' ORDER BY data, hora_inicio";
+
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            return lista(ps);
+        }
+    }
+
+    // A01 - Listar todas as reservas com filtros opcionais
+    public List<Reserva> listarTodas(StatusReserva status, Long laboratorioId)
+            throws SQLException {
+
+        String sql = "SELECT " + COLUNAS + " FROM reservas WHERE 1 = 1";
+
+        if (status != null) {
+            sql += " AND status = ?";
+        }
+
+        if (laboratorioId != null) {
+            sql += " AND laboratorio_id = ?";
+        }
+
+        sql += " ORDER BY data DESC, hora_inicio DESC";
+
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            int indice = 1;
+
+            if (status != null) {
+                ps.setString(indice++, status.name());
+            }
+
+            if (laboratorioId != null) {
+                ps.setLong(indice, laboratorioId);
+            }
+
             return lista(ps);
         }
     }
@@ -90,52 +129,65 @@ public class ReservaDAO {
      */
     public List<Reserva> buscarAtivasSobrepostas(long laboratorioId, LocalDate data,
             LocalTime inicio, LocalTime fim) throws SQLException {
+
         return sobrepostas(laboratorioId, data, inicio, fim, 0, false);
     }
 
-    /** Igual à anterior, ignorando uma reserva (ex.: a que está sendo aprovada) e travando as linhas lidas. */
+    /** Igual à anterior, ignorando uma reserva e travando as linhas lidas. */
     public List<Reserva> buscarAtivasSobrepostasParaAtualizacao(long laboratorioId, LocalDate data,
             LocalTime inicio, LocalTime fim, long ignorarId) throws SQLException {
+
         return sobrepostas(laboratorioId, data, inicio, fim, ignorarId, true);
     }
 
     private List<Reserva> sobrepostas(long laboratorioId, LocalDate data, LocalTime inicio, LocalTime fim,
             long ignorarId, boolean travar) throws SQLException {
+
         String sql = "SELECT " + COLUNAS + " FROM reservas "
                 + "WHERE laboratorio_id = ? AND data = ? AND status IN ('PENDENTE','CONFIRMADA') "
                 + "AND hora_inicio < ? AND hora_fim > ? AND id <> ?"
                 + (travar ? " FOR UPDATE" : "");
+
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setLong(1, laboratorioId);
             ps.setObject(2, data);
             ps.setObject(3, fim);
             ps.setObject(4, inicio);
             ps.setLong(5, ignorarId);
+
             return lista(ps);
         }
     }
 
     /** Quantas reservas ativas o usuário tem daqui para frente (limite do ALUNO). */
     public int contarFuturasAtivas(long usuarioId, LocalDate hoje, LocalTime agora) throws SQLException {
+
         String sql = "SELECT COUNT(*) FROM reservas WHERE usuario_id = ? AND status IN ('PENDENTE','CONFIRMADA') "
                 + "AND (data > ? OR (data = ? AND hora_inicio > ?))";
+
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setLong(1, usuarioId);
             ps.setObject(2, hoje);
             ps.setObject(3, hoje);
             ps.setObject(4, agora);
+
             try (ResultSet rs = ps.executeQuery()) {
                 rs.next();
                 return rs.getInt(1);
             }
         }
     }
-    
+
     public Reserva inserir(Reserva r) throws SQLException {
-        if (r.getCriadaEm() == null) r.setCriadaEm(LocalDateTime.now().withNano(0));
+
+        if (r.getCriadaEm() == null) {
+            r.setCriadaEm(LocalDateTime.now().withNano(0));
+        }
+
         String sql = "INSERT INTO reservas (laboratorio_id, usuario_id, data, hora_inicio, hora_fim, "
                 + "participantes, finalidade, status, criada_em, grupo_recorrencia) "
                 + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+
         try (PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             ps.setLong(1, r.getLaboratorioId());
             ps.setLong(2, r.getUsuarioId());
@@ -147,24 +199,36 @@ public class ReservaDAO {
             ps.setString(8, r.getStatus().name());
             ps.setObject(9, r.getCriadaEm());
             ps.setString(10, r.getGrupoRecorrencia());
+
             ps.executeUpdate();
+
             try (ResultSet keys = ps.getGeneratedKeys()) {
-                if (keys.next()) r.setId(keys.getLong(1));
+                if (keys.next()) {
+                    r.setId(keys.getLong(1));
+                }
             }
         }
+
         return r;
     }
-    
+
     private List<Reserva> lista(PreparedStatement ps) throws SQLException {
+
         List<Reserva> lista = new ArrayList<>();
+
         try (ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) lista.add(mapear(rs));
+            while (rs.next()) {
+                lista.add(mapear(rs));
+            }
         }
+
         return lista;
     }
 
     private Reserva mapear(ResultSet rs) throws SQLException {
+
         Reserva r = new Reserva();
+
         r.setId(rs.getLong("id"));
         r.setLaboratorioId(rs.getLong("laboratorio_id"));
         r.setUsuarioId(rs.getLong("usuario_id"));
@@ -176,6 +240,7 @@ public class ReservaDAO {
         r.setStatus(StatusReserva.valueOf(rs.getString("status")));
         r.setCriadaEm(rs.getObject("criada_em", LocalDateTime.class));
         r.setGrupoRecorrencia(rs.getString("grupo_recorrencia"));
+
         return r;
     }
 }
