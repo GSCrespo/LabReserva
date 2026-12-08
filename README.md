@@ -193,23 +193,33 @@ Antes da execução:
 
 ## Telas
 
-## Telas
-
-Prints das páginas da tabela 5.1:
-
 ### /login
+
+![Login](docs/Login.png)
 
 ### /agenda
 
+![Agenda](docs/Agenda.png)
+
 ### /reservas/nova
+
+![Nova reserva](docs/Nova%20reserva.png)
 
 ### /minhas-reservas
 
+![Minhas reservas](docs/Minha%20reserva.png)
+
 ### /admin/pendentes
+
+![Pendentes](docs/Pendentes.png)
 
 ### /admin/laboratorios
 
+![Laboratorios](docs/Laboratorios.png)
+
 ### /admin/dashboard
+
+![Dashboard](docs/Dashboard.png)
 
 ## Autores
 
