@@ -183,26 +183,86 @@ Os dois cookies possuem validade de 30 dias e proteção HttpOnly. Nenhuma senha
 ### Conexão do importador de linha de comando (N02)
 
 O importador (`cli.ImportadorReservas`) roda fora do Tomcat, onde não existe JNDI. Por isso ele monta o seu próprio `DataSource` simples, com `DriverManager` (permitido, pois esse código não roda no Tomcat), usando URL, usuário e senha recebidos por argumento ou variável de ambiente, e o registra com `ConnectionFactory.configurar(dataSource)` antes de chamar os serviços. Assim ele usa as mesmas operações de serviço da web, que continuam pedindo conexões à `ConnectionFactory`.
-
 ## API e Postman
+
+### Testes automatizados (A04)
+
+A coleção possui 24 testes automatizados, todos executados
+com sucesso no Postman.
+
+Antes da execução:
+
+- Recriar o banco de dados de testes com o schema.sql.
+- Iniciar o servidor Tomcat.
+- Importar a coleção e o ambiente LabReserva Local.
+- Configurar as variáveis e credenciais de teste.
+- Selecionar uma iteração no Collection Runner.
+- Configurar manualmente a ordem abaixo.
+
+#### Ordem de execução
+
+1. Login
+2. Me
+3. Listar laboratório
+4. Cadastrar laboratório
+5. Atualizar laboratório
+6. Listar reservas
+7. Criar reserva
+8. Reserva recorrente
+9. Cancelar reserva
+10. Dashboard
+11. Erro 400 - Dados invalidos
+12. Erro 422 - Horario invalido
+13. Logout
+14. Erro 401 - Usuario nao autenticado
+15. Login aluno
+16. Erro 403 - Acesso negado
+17. Criar reserva para aprovação
+18. Criar reserva para recusa
+19. Login ADMIN novamente
+20. Aprovar reserva
+21. Recusar reserva
+22. Erro 409 - Conflito de reserva
+23. Consultar agenda
+24. Erro 404 - Laboratorio inexistente
+
+#### Resultado obtido
+
+- Total de testes: 24
+- Aprovados: 24
+- Falhas: 0
+- Erros: 0
+- Taxa de aprovação: 100%
 
 ## Telas
 
-Prints das páginas da tabela 5.1:
-
 ### /login
+
+![Login](docs/Login.png)
 
 ### /agenda
 
+![Agenda](docs/Agenda.png)
+
 ### /reservas/nova
+
+![Nova reserva](docs/Nova%20reserva.png)
 
 ### /minhas-reservas
 
+![Minhas reservas](docs/Minha%20reserva.png)
+
 ### /admin/pendentes
+
+![Pendentes](docs/Pendentes.png)
 
 ### /admin/laboratorios
 
+![Laboratorios](docs/Laboratorios.png)
+
 ### /admin/dashboard
+
+![Dashboard](docs/Dashboard.png)
 
 ## Autores
 

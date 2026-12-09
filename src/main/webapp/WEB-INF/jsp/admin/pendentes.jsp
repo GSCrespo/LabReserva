@@ -15,7 +15,7 @@
       <tbody>
         <c:forEach var="r" items="${pendentes}">
           <tr>
-            <td><c:out value="${usuarios[r.usuarioId].nome}"/></td>
+            <td><c:out value="${usuarios[r.usuarioId]}"/></td>
             <td><c:out value="${labs[r.laboratorioId].codigo}"/></td>
             <td>${r.data}</td>
             <td>${r.horaInicio} - ${r.horaFim}</td>

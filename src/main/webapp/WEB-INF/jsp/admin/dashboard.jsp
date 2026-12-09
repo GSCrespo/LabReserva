@@ -7,16 +7,70 @@
 
 <h1>Dashboard de uso</h1>
 
-<%-- F06: Exibe a quantidade de usuarios online --%>
 <div class="cartao">
     <h2>Usuários on-line</h2>
-    <p>Total: <strong>${usuariosOnline}</strong></p>
+
+    <p>Total: <strong>${dashboard.usuariosOnline}</strong></p>
 </div>
 
 <div class="cartao">
-    O painel (ocupação da semana, reservas por status,
-    laboratórios mais usados e horário de maior procura)
-    será montado pelo <code>DashboardService</code> na etapa D02.
+    <h2>Ocupação semanal dos laboratórios</h2>
+
+    <table>
+        <tr>
+            <th>Laboratório</th>
+            <th>Ocupação</th>
+        </tr>
+
+        <c:forEach var="item" items="${dashboard.ocupacaoSemana}">
+            <tr>
+                <td><c:out value="${item.key}"/></td>
+                <td>${item.value}%</td>
+            </tr>
+        </c:forEach>
+    </table>
+</div>
+
+<div class="cartao">
+    <h2>Reservas por status</h2>
+
+    <table>
+        <tr>
+            <th>Status</th>
+            <th>Quantidade</th>
+        </tr>
+
+        <c:forEach var="item" items="${dashboard.reservasPorStatus}">
+            <tr>
+                <td><c:out value="${item.key}"/></td>
+                <td>${item.value}</td>
+            </tr>
+        </c:forEach>
+    </table>
+</div>
+
+<div class="cartao">
+    <h2>Três laboratórios mais utilizados</h2>
+
+    <table>
+        <tr>
+            <th>Laboratório</th>
+            <th>Reservas</th>
+        </tr>
+
+        <c:forEach var="item" items="${dashboard.laboratoriosMaisUsados}">
+            <tr>
+                <td><c:out value="${item.key}"/></td>
+                <td>${item.value}</td>
+            </tr>
+        </c:forEach>
+    </table>
+</div>
+
+<div class="cartao">
+    <h2>Horário de maior procura</h2>
+
+    <p><strong><c:out value="${dashboard.horarioMaiorProcura}"/></strong></p>
 </div>
 
 <c:import url="/WEB-INF/jsp/fragmentos/rodape.jsp"/>

@@ -2,6 +2,8 @@ package br.edu.ifsp.labreserva.service;
 
 import br.edu.ifsp.labreserva.model.Reserva;
 import br.edu.ifsp.labreserva.model.Usuario;
+import br.edu.ifsp.labreserva.model.enums.StatusReserva;
+
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -32,7 +34,7 @@ public interface ReservaService {
     /** Admin: PENDENTE vira RECUSADA. */
     Reserva recusar(Usuario usuario, long reservaId);
 
-    /** Reservas ativas (pendentes e confirmadas) do laboratório entre duas datas, inclusive. */
+    /** Reservas ativas do laboratório entre duas datas, inclusive. */
     List<Reserva> agenda(Usuario usuario, long laboratorioId, LocalDate de, LocalDate ate);
 
     /** Todas as reservas do usuário, em qualquer status. */
@@ -41,9 +43,13 @@ public interface ReservaService {
     /** Admin: reservas aguardando aprovação. */
     List<Reserva> pendentes(Usuario usuario);
 
-    /** Admin: nome de quem solicitou cada reserva (id do usuário -> nome), para a tela de pendentes. */
+    /** Admin: nome de quem solicitou cada reserva. */
     Map<Long, String> nomesDosSolicitantes(Usuario usuario, List<Reserva> reservas);
 
-    /** Esta reserva pode ser cancelada por este usuário agora? (usado para mostrar o botão) */
+    /** Verifica se a reserva pode ser cancelada pelo usuário. */
     boolean podeCancelar(Usuario usuario, Reserva reserva);
+
+    /** Listagem de reservas com filtros para o administrador. */
+    List<Reserva> listarReservas(Usuario usuario,
+            StatusReserva status, Long laboratorioId);
 }

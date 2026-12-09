@@ -8,6 +8,10 @@ import br.edu.ifsp.labreserva.service.AplicacaoException;
 import br.edu.ifsp.labreserva.service.AuthService;
 import br.edu.ifsp.labreserva.service.AuthServiceImpl;
 import br.edu.ifsp.labreserva.model.Usuario;
+import br.edu.ifsp.labreserva.mapper.UsuarioMapper;
+
+import br.edu.ifsp.labreserva.dto.LoginDTO;
+import br.edu.ifsp.labreserva.dto.UsuarioDTO;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonSyntaxException;
@@ -21,34 +25,33 @@ public class LoginComando implements Comando {
     private final AuthService authService = new AuthServiceImpl();
     private final Gson gson = new Gson();
 
-    private static class DadosLogin {
-        String email;
-        String senha;
-    }
-
     @Override
     public void executar(ContextoApi ctx) throws IOException {
 
-        DadosLogin dados;
+        LoginDTO dados;
 
         try {
-            dados = gson.fromJson(ctx.lerCorpo(), DadosLogin.class);
+            dados = gson.fromJson(ctx.lerCorpo(), LoginDTO.class);
         } catch (JsonSyntaxException e) {
             throw new ErroApiException(400, "JSON inválido.");
         }
 
-        if (dados == null || dados.email == null ||
-                dados.senha == null || dados.email.isBlank() ||
-                dados.senha.isBlank()) {
+        if (dados == null || dados.getEmail() == null ||
+                dados.getSenha() == null ||
+                dados.getEmail().isBlank() ||
+                dados.getSenha().isBlank()) {
 
             throw new ErroApiException(400,
                     "E-mail e senha são obrigatórios.");
         }
 
         try {
-          
+
             Optional<Usuario> resultado =
-                    authService.autenticar(dados.email.trim(), dados.senha);
+                    authService.autenticar(
+                            dados.getEmail().trim(),
+                            dados.getSenha()
+                    );
 
             if (resultado.isEmpty()) {
                 throw new ErroApiException(401,
@@ -65,7 +68,9 @@ public class LoginComando implements Comando {
 
             ctx.iniciarSessao(sessao);
 
-            ctx.responder(200, gson.toJson(sessao));
+            UsuarioDTO dto = UsuarioMapper.paraDTO(usuario);
+
+            ctx.responder(200, gson.toJson(dto));
 
         } catch (AplicacaoException e) {
             throw new ErroApiException(500,
