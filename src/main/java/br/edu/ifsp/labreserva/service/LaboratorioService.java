@@ -1,68 +1,28 @@
 package br.edu.ifsp.labreserva.service;
 
-import br.edu.ifsp.labreserva.dao.LaboratorioDAO;
-import br.edu.ifsp.labreserva.dao.ConnectionFactory;
 import br.edu.ifsp.labreserva.model.Laboratorio;
-
-import java.sql.Connection;
-import java.sql.SQLException;
+import br.edu.ifsp.labreserva.model.Usuario;
 import java.util.List;
 
-public class LaboratorioService {
+/** Contrato dos laboratórios. Consultas: qualquer usuário logado. Cadastro, edição e ativação: ADMIN. */
+public interface LaboratorioService {
 
-    public List<Laboratorio> listarTodos() throws SQLException {
+    List<Laboratorio> listarTodos(Usuario usuario);
 
-        try (Connection conn = ConnectionFactory.getConnection()) {
+    List<Laboratorio> listarAtivos(Usuario usuario);
 
-            LaboratorioDAO dao = new LaboratorioDAO(conn);
+    /** @throws NaoEncontradoException se o id não existe */
+    Laboratorio buscarPorId(Usuario usuario, long id);
 
-            return dao.listarTodos();
-        }
-    }
+    /** @throws NaoEncontradoException se o código não existe */
+    Laboratorio buscarPorCodigo(Usuario usuario, String codigo);
 
-    public Laboratorio cadastrar(Laboratorio laboratorio) throws SQLException {
+    /** @throws AcessoNegadoException se não for ADMIN; DadosInvalidosException se inválido ou código repetido */
+    Laboratorio cadastrar(Usuario usuario, Laboratorio laboratorio);
 
-        try (Connection conn = ConnectionFactory.getConnection()) {
+    /** @throws NaoEncontradoException se o id não existe */
+    Laboratorio atualizar(Usuario usuario, Laboratorio laboratorio);
 
-            LaboratorioDAO dao = new LaboratorioDAO(conn);
-
-            if (dao.buscarPorCodigo(laboratorio.getCodigo()).isPresent()) {
-
-                throw new IllegalArgumentException(
-                        "Código de laboratório já cadastrado.");
-            }
-
-            return dao.inserir(laboratorio);
-        }
-    }
-
-    // Atualizar laboratorio
-    public Laboratorio atualizar(long id, Laboratorio laboratorio)
-            throws SQLException {
-
-        try (Connection conn = ConnectionFactory.getConnection()) {
-
-            LaboratorioDAO dao = new LaboratorioDAO(conn);
-
-            if (dao.buscarPorId(id).isEmpty()) {
-                return null;
-            }
-
-            var existente = dao.buscarPorCodigo(laboratorio.getCodigo());
-
-            if (existente.isPresent() && existente.get().getId() != id) {
-
-                throw new IllegalArgumentException(
-                        "Código de laboratório já cadastrado.");
-            }
-
-            laboratorio.setId(id);
-
-            if (!dao.atualizar(laboratorio)) {
-                return null;
-            }
-
-            return laboratorio;
-        }
-    }
+    /** Ativa o laboratório inativo ou desativa o ativo. */
+    Laboratorio alternarAtivo(Usuario usuario, long id);
 }

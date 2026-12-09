@@ -6,10 +6,10 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
-import java.sql.SQLException;
 
-import br.edu.ifsp.labreserva.listener.SessaoListener;
 import br.edu.ifsp.labreserva.service.DashboardService;
+import br.edu.ifsp.labreserva.service.DashboardServiceImpl;
+import br.edu.ifsp.labreserva.service.AplicacaoException;
 import br.edu.ifsp.labreserva.dto.DashboardDTO;
 import br.edu.ifsp.labreserva.web.UsuarioSessao;
 
@@ -19,11 +19,11 @@ public class AdminDashboardPage extends PaginaServlet {
     private static final long serialVersionUID = 1L;
 
     private final DashboardService dashboardService =
-            new DashboardService();
+            new DashboardServiceImpl();
 
     @Override
     protected void doGet(HttpServletRequest req,
-            HttpServletResponse resp)
+                         HttpServletResponse resp)
             throws ServletException, IOException {
 
         UsuarioSessao usuario = usuarioOuLogin(req, resp);
@@ -38,15 +38,14 @@ public class AdminDashboardPage extends PaginaServlet {
         }
 
         try {
-
-            DashboardDTO dashboard = dashboardService.gerarDashboard(
-                    SessaoListener.getUsuariosOnline());
+            DashboardDTO dashboard = dashboardService.montar(
+                    usuario.paraUsuario());
 
             req.setAttribute("dashboard", dashboard);
 
             encaminhar(req, resp, "admin/dashboard.jsp");
 
-        } catch (SQLException e) {
+        } catch (AplicacaoException e) {
             throw new ServletException(
                     "Erro ao carregar dashboard", e);
         }

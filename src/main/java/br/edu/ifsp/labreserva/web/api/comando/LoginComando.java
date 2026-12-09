@@ -4,7 +4,9 @@ import br.edu.ifsp.labreserva.web.api.Comando;
 import br.edu.ifsp.labreserva.web.api.ContextoApi;
 import br.edu.ifsp.labreserva.web.api.ErroApiException;
 import br.edu.ifsp.labreserva.web.UsuarioSessao;
+import br.edu.ifsp.labreserva.service.AplicacaoException;
 import br.edu.ifsp.labreserva.service.AuthService;
+import br.edu.ifsp.labreserva.service.AuthServiceImpl;
 import br.edu.ifsp.labreserva.model.Usuario;
 import br.edu.ifsp.labreserva.mapper.UsuarioMapper;
 
@@ -15,13 +17,12 @@ import com.google.gson.Gson;
 import com.google.gson.JsonSyntaxException;
 
 import java.io.IOException;
-import java.sql.SQLException;
 import java.util.Optional;
 
 /** S01 - Realiza a autenticação pela API. */
 public class LoginComando implements Comando {
 
-    private final AuthService authService = new AuthService();
+    private final AuthService authService = new AuthServiceImpl();
     private final Gson gson = new Gson();
 
     @Override
@@ -71,7 +72,7 @@ public class LoginComando implements Comando {
 
             ctx.responder(200, gson.toJson(dto));
 
-        } catch (SQLException e) {
+        } catch (AplicacaoException e) {
             throw new ErroApiException(500,
                     "Erro ao realizar autenticação.");
         }

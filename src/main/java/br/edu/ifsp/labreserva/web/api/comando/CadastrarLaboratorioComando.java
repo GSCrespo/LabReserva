@@ -14,7 +14,6 @@ import com.google.gson.Gson;
 import com.google.gson.JsonSyntaxException;
 
 import java.io.IOException;
-import java.sql.SQLException;
 
 public class CadastrarLaboratorioComando implements Comando {
 
@@ -56,20 +55,16 @@ public class CadastrarLaboratorioComando implements Comando {
             throw new ErroApiException(400, "Dados inválidos.");
         }
 
-        try {
-            Laboratorio laboratorio = LaboratorioMapper.paraEntidade(dados);
+        Laboratorio laboratorio =
+                LaboratorioMapper.paraEntidade(dados);
 
-            Laboratorio criado = laboratorioService.cadastrar(laboratorio);
+        Laboratorio criado =
+                laboratorioService.cadastrar(
+                        usuario.paraUsuario(), laboratorio);
 
-            LaboratorioDTO resposta = LaboratorioMapper.paraDTO(criado);
+        LaboratorioDTO resposta =
+                LaboratorioMapper.paraDTO(criado);
 
-            ctx.responder(201, gson.toJson(resposta));
-
-        } catch (IllegalArgumentException e) {
-            throw new ErroApiException(400, e.getMessage());
-
-        } catch (SQLException e) {
-            throw new ErroApiException(500, "Erro ao cadastrar laboratório.");
-        }
+        ctx.responder(201, gson.toJson(resposta));
     }
 }

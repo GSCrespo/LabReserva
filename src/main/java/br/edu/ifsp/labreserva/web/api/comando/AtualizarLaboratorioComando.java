@@ -13,7 +13,6 @@ import com.google.gson.Gson;
 import com.google.gson.JsonSyntaxException;
 
 import java.io.IOException;
-import java.sql.SQLException;
 
 public class AtualizarLaboratorioComando implements Comando {
 
@@ -57,27 +56,16 @@ public class AtualizarLaboratorioComando implements Comando {
             throw new ErroApiException(400, "Dados inválidos.");
         }
 
-        try {
-            Laboratorio laboratorio =
-                    LaboratorioMapper.paraEntidade(dados);
+        Laboratorio laboratorio =
+                LaboratorioMapper.paraEntidade(dados);
 
-            Laboratorio atualizado =
-                    laboratorioService.atualizar(id, laboratorio);
+        laboratorio.setId(id);
 
-            if (atualizado == null) {
-                throw new ErroApiException(
-                        404, "Laboratório não encontrado.");
-            }
+        Laboratorio atualizado =
+                laboratorioService.atualizar(
+                        usuario.paraUsuario(), laboratorio);
 
-            ctx.responder(200,
-                    gson.toJson(LaboratorioMapper.paraDTO(atualizado)));
-
-        } catch (IllegalArgumentException e) {
-            throw new ErroApiException(400, e.getMessage());
-
-        } catch (SQLException e) {
-            throw new ErroApiException(
-                    500, "Erro ao atualizar laboratório.");
-        }
+        ctx.responder(200,
+                gson.toJson(LaboratorioMapper.paraDTO(atualizado)));
     }
 }

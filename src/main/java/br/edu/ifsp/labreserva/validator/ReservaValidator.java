@@ -14,8 +14,7 @@ import java.util.List;
  */
 public class ReservaValidator {
 
-    private static final LocalTime ABERTURA = LocalTime.of(7, 0);
-    private static final LocalTime FECHAMENTO = LocalTime.of(23, 0);
+   
     private static final int FINALIDADE_MIN = 5;
     private static final int FINALIDADE_MAX = 200;
 
@@ -48,9 +47,7 @@ public class ReservaValidator {
             if (!fim.isAfter(inicio)) {
                 erros.add("O horário de fim deve ser depois do início.");
             }
-            if (inicio.isBefore(ABERTURA) || fim.isAfter(FECHAMENTO)) {
-                erros.add("O horário de funcionamento é das 07:00 às 23:00.");
-            }
+            
         }
 
         if (r.getParticipantes() < 1) {

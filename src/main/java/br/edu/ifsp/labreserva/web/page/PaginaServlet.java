@@ -1,7 +1,7 @@
 package br.edu.ifsp.labreserva.web.page;
 
-import br.edu.ifsp.labreserva.dao.LaboratorioDAO;
 import br.edu.ifsp.labreserva.model.Laboratorio;
+import br.edu.ifsp.labreserva.service.AcessoNegadoException;
 import br.edu.ifsp.labreserva.web.UsuarioSessao;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServlet;
@@ -9,8 +9,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
-import java.sql.Connection;
-import java.sql.SQLException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,7 +28,14 @@ public abstract class PaginaServlet extends HttpServlet {
         // Provisório: o FiltroEncoding (F01) passa a fazer isso para toda a aplicação.
         req.setCharacterEncoding("UTF-8");
         resp.setCharacterEncoding("UTF-8");
-        super.service(req, resp);
+        try {
+            super.service(req, resp);
+        } catch (AcessoNegadoException e) {
+            // Perfil sem permissão que escapou do FiltroAutorizacao (F03): página de erro 403.
+            if (!resp.isCommitted()) {
+                resp.sendError(HttpServletResponse.SC_FORBIDDEN);
+            }
+        }
     }
 
     /** Forward para uma JSP; move a mensagem flash da sessão para a requisição (some depois de exibida). */
@@ -84,9 +89,9 @@ public abstract class PaginaServlet extends HttpServlet {
     }
 
     /** Laboratórios indexados pelo id, para a JSP mostrar o código: ${labs[reserva.laboratorioId].codigo}. */
-    protected static Map<Long, Laboratorio> laboratoriosPorId(Connection conn) throws SQLException {
+    protected static Map<Long, Laboratorio> indexarPorId(List<Laboratorio> laboratorios) {
         Map<Long, Laboratorio> mapa = new LinkedHashMap<>();
-        for (Laboratorio l : new LaboratorioDAO(conn).listarTodos()) {
+        for (Laboratorio l : laboratorios) {
             mapa.put(l.getId(), l);
         }
         return mapa;

@@ -1,17 +1,19 @@
 package br.edu.ifsp.labreserva.web.page;
 
-import br.edu.ifsp.labreserva.dao.ConnectionFactory;
-import br.edu.ifsp.labreserva.dao.LaboratorioDAO;
-import br.edu.ifsp.labreserva.dao.ReservaDAO;
+
 import br.edu.ifsp.labreserva.model.Laboratorio;
 import br.edu.ifsp.labreserva.model.Reserva;
+import br.edu.ifsp.labreserva.model.Usuario;
+import br.edu.ifsp.labreserva.service.LaboratorioService;
+import br.edu.ifsp.labreserva.service.LaboratorioServiceImpl;
+import br.edu.ifsp.labreserva.service.ReservaService;
+import br.edu.ifsp.labreserva.service.ReservaServiceImpl;
+import br.edu.ifsp.labreserva.web.UsuarioSessao;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.sql.Connection;
-import java.sql.SQLException;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
@@ -24,19 +26,21 @@ import jakarta.servlet.http.Cookie;
 public class AgendaPage extends PaginaServlet {
 
     private static final long serialVersionUID = 1L;
+    private final LaboratorioService laboratorioService = new LaboratorioServiceImpl();
+    private final ReservaService reservaService = new ReservaServiceImpl();
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        if (usuarioOuLogin(req, resp) == null) return;
+    	UsuarioSessao logado = usuarioOuLogin(req, resp);
+        if (logado == null) return;
+        Usuario usuario = logado.paraUsuario();
 
         LocalDate segunda = segundaDaSemana(req.getParameter("semana"));
-        List<Laboratorio> laboratorios;
-        Laboratorio selecionado = null;
-        List<Reserva> reservas = List.of();
-
-        // TODO (L01, feature/service-layer): trocar o acesso direto aos DAOs por um serviço de agenda.
-        try (Connection conn = ConnectionFactory.getConnection()) {
-            laboratorios = new LaboratorioDAO(conn).listarTodos();
+        List<Laboratorio> laboratorios = laboratorioService.listarTodos(usuario);
+        Laboratorio selecionado = escolher(laboratorios, lerLong(req.getParameter("lab")));
+        List<Reserva> reservas = selecionado == null ? List.of()
+                : reservaService.agenda(usuario, selecionado.getId(), segunda, segunda.plusDays(4));
+        
          // S05: recupera o laboratório informado na URL.
             Long idLaboratorio = lerLong(req.getParameter("lab"));
 
@@ -54,14 +58,8 @@ public class AgendaPage extends PaginaServlet {
                 }
             }
 
-            selecionado = escolher(laboratorios, idLaboratorio);
-            
-            if (selecionado != null) {
-                reservas = new ReservaDAO(conn).listarAgenda(selecionado.getId(), segunda, segunda.plusDays(4));
-            }
-        } catch (SQLException e) {
-            throw new ServletException("Erro ao consultar a agenda.", e);
-        }
+        selecionado = escolher(laboratorios, idLaboratorio);
+
 
         req.setAttribute("laboratorios", laboratorios);
         if (selecionado != null) {
